@@ -1,0 +1,2633 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+%
+\documentclass[
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{wrapfig}
+\usepackage{float}
+\usepackage{colortbl}
+\usepackage{pdflscape}
+\usepackage{tabu}
+\usepackage{threeparttable}
+\usepackage{threeparttablex}
+\usepackage[normalem]{ulem}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Base Copy-7-30},
+  pdfauthor={Jennifer McGee},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Base Copy-7-30}
+\author{Jennifer McGee}
+\date{2025-05-12}
+
+\begin{document}
+\maketitle
+
+\subsection{Introduction}\label{introduction}
+
+This version of the analysis reverse-codes all verified \textbf{true
+myths} so that higher positive certainty scores uniformly reflect
+\textbf{greater endorsement of false beliefs}. This simplifies scoring
+and interpretation for our goal: understanding why people hold onto
+psychological misconceptions.
+
+\subsection{Load Packages and Data}\label{load-packages-and-data}
+
+\subsection{Helper Functions}\label{helper-functions}
+
+\subsection{Reverse-Code True Myths and Define Non-Filler
+Columns}\label{reverse-code-true-myths-and-define-non-filler-columns}
+
+\subsection{1. Filler Myth Table}\label{filler-myth-table}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1111}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2222}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1389}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2083}}@{}}
+\caption{Filler Myths: Accuracy, Certainty, and IDK Rates (with overall
+summary)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+63 & 98.43 & 98.43 & 2.25 & 22 & 2.80 \\
+65 & 3.19 & 96.81 & -2.62 & 33 & 4.20 \\
+70 & 43.04 & 56.96 & -0.55 & 304 & 38.73 \\
+73 & 10.19 & 89.81 & -2.24 & 34 & 4.20 \\
+74 & 4.27 & 95.73 & -2.69 & 12 & 1.48 \\
+75 & 97.09 & 97.09 & 2.62 & 18 & 2.22 \\
+76 & 2.15 & 97.85 & -2.84 & 19 & 2.35 \\
+77 & 5.84 & 94.16 & -2.41 & 90 & 11.12 \\
+78 & 95.62 & 95.62 & 2.10 & 78 & 9.64 \\
+79 & 96.44 & 96.44 & 2.21 & 22 & 2.72 \\
+80 & 94.44 & 94.44 & 1.90 & 180 & 22.25 \\
+Overall & 50.06 & 92.12 & -0.21 & 812 & 9.25 \\
+\end{longtable}
+
+\subsection{Removing fillers}\label{removing-fillers}
+
+\subsubsection{Define}\label{define}
+
+\subsection{Define Psychology Exposure
+Groups}\label{define-psychology-exposure-groups}
+
+\begin{verbatim}
+## 
+## ### How Psychology Exposure Was Coded
+## 
+## Participants were assigned to one of three mutually exclusive groups:
+## 
+## - **High Exposure**: 3+ psychology courses
+## - **Some Exposure**: 1–2 psychology courses
+## - **No Exposure**: 0 psychology courses
+\end{verbatim}
+
+\begin{longtable}[]{@{}lrr@{}}
+\caption{Psychology Course Exposure Groups: Counts and
+Percentages}\tabularnewline
+\toprule\noalign{}
+Psych\_Exposure & n & Percent \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Psych\_Exposure & n & Percent \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+High Exposure & 382 & 42.2 \\
+No Exposure & 86 & 9.5 \\
+Some Exposure & 438 & 48.3 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lrr@{}}
+\caption{Psych Major Group: Counts and Percentages (Whole
+Sample)}\tabularnewline
+\toprule\noalign{}
+PsychMajor\_Group & n & Percent \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+PsychMajor\_Group & n & Percent \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Neuro Major & 9 & 1.0 \\
+Not High Exposure & 524 & 57.8 \\
+Other High Exposure & 108 & 11.9 \\
+Psych Major & 265 & 29.2 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lrr@{}}
+\caption{High Exposure Majors: Counts and Percentages (Subset
+Only)}\tabularnewline
+\toprule\noalign{}
+PsychMajor\_Group & n & Percent \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+PsychMajor\_Group & n & Percent \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Neuro Major & 9 & 2.4 \\
+Other High Exposure & 108 & 28.3 \\
+Psych Major & 265 & 69.4 \\
+\end{longtable}
+
+\subsection{Long Certainty}\label{long-certainty}
+
+\subsection{Participant-Level
+Summaries}\label{participant-level-summaries}
+
+\begin{verbatim}
+## Warning: There was 1 warning in `mutate()`.
+## i In argument: `Avg_Certainty = mean(...)`.
+## i In row 1.
+## Caused by warning:
+## ! Using an external vector in selections was deprecated in tidyselect 1.1.0.
+## i Please use `all_of()` or `any_of()` instead.
+##   # Was:
+##   data %>% select(nonfiller_cols)
+## 
+##   # Now:
+##   data %>% select(all_of(nonfiller_cols))
+## 
+## See <https://tidyselect.r-lib.org/reference/faq-external-vector.html>.
+\end{verbatim}
+
+\subsection{Participant Demographics}\label{participant-demographics}
+
+\begin{longtable}[]{@{}lrlr@{}}
+\caption{Gender Distribution}\tabularnewline
+\toprule\noalign{}
+Category & Count & Percentage.Var1 & Percentage.Freq \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Category & Count & Percentage.Var1 & Percentage.Freq \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Female & 667 & Female & 73.62 \\
+Male & 199 & Male & 21.96 \\
+Non-binary & 29 & Non-binary & 3.20 \\
+Other & 3 & Other & 0.33 \\
+Prefer not to say & 7 & Prefer not to say & 0.77 \\
+NA & 1 & NA & 0.11 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3778}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3778}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1778}}@{}}
+\caption{Race Distribution}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Category
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Percentage.Var1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Percentage.Freq
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Category
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Percentage.Var1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Percentage.Freq
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+American Indian/Alaska Native & 3 & American Indian/Alaska Native &
+0.33 \\
+Asian/Asian American & 103 & Asian/Asian American & 11.37 \\
+Black/African American & 50 & Black/African American & 5.52 \\
+Multi-racial & 63 & Multi-racial & 6.95 \\
+Native Hawaiian/Pacific Islander & 3 & Native Hawaiian/Pacific Islander
+& 0.33 \\
+Prefer not to say & 10 & Prefer not to say & 1.10 \\
+Some other race & 43 & Some other race & 4.75 \\
+White/Caucasian/European American & 630 & White/Caucasian/European
+American & 69.54 \\
+NA & 1 & NA & 0.11 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lrlr@{}}
+\caption{Hispanic Identity Distribution}\tabularnewline
+\toprule\noalign{}
+Category & Count & Percentage.Var1 & Percentage.Freq \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Category & Count & Percentage.Var1 & Percentage.Freq \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+No & 747 & No & 82.45 \\
+Prefer not to say & 5 & Prefer not to say & 0.55 \\
+Yes & 153 & Yes & 16.89 \\
+NA & 1 & NA & 0.11 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3690}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3690}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1905}}@{}}
+\caption{College Name Distribution}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Category
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Percentage.Var1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Percentage.Freq
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Category
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Percentage.Var1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Percentage.Freq
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Bridgewater State University & 120 & Bridgewater State University &
+13.25 \\
+California Baptist University & 91 & California Baptist University &
+10.04 \\
+Carthage College & 28 & Carthage College & 3.09 \\
+Creighton University & 99 & Creighton University & 10.93 \\
+University of Michigan & 154 & University of Michigan & 17.00 \\
+University of Minnesota Duluth & 17 & University of Minnesota Duluth &
+1.88 \\
+University of South Florida & 175 & University of South Florida &
+19.32 \\
+Western Kentucky University & 222 & Western Kentucky University &
+24.50 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3590}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0769}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3590}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2051}}@{}}
+\caption{School Year Distribution}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Category
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Percentage.Var1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Percentage.Freq
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Category
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Percentage.Var1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Percentage.Freq
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Fifth-year or beyond & 34 & Fifth-year or beyond & 3.75 \\
+First-year student/Freshman & 304 & First-year student/Freshman &
+33.55 \\
+Fourth-year student/Senior & 169 & Fourth-year student/Senior & 18.65 \\
+Second-year/Sophomore & 206 & Second-year/Sophomore & 22.74 \\
+Third-year student/Junior & 189 & Third-year student/Junior & 20.86 \\
+NA & 4 & NA & 0.44 \\
+\end{longtable}
+
+\subsection{Collapses small n in gender and
+race}\label{collapses-small-n-in-gender-and-race}
+
+\subsection{Summary Statistics: Psych Courses, GPA,
+Age}\label{summary-statistics-psych-courses-gpa-age}
+
+\begin{longtable}[]{@{}lrrrrr@{}}
+\caption{Summary Statistics for Key Variables}\tabularnewline
+\toprule\noalign{}
+Variable & Mean & SD & Min & Max & Missing \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Variable & Mean & SD & Min & Max & Missing \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Num.psych.courses & 2.69 & 2.09 & 0 & 6.0 & 5 \\
+GPA & 3.48 & 0.53 & 0 & 4.9 & 78 \\
+Age & 21.17 & 5.19 & 17 & 58.0 & 8 \\
+\end{longtable}
+
+\begin{verbatim}
+## Mean response (non-filler myths): -0.18 (SD = 1.73 , Range = -3 to 3 )
+\end{verbatim}
+
+\begin{verbatim}
+## Percent IDK responses (non-filler myths): 25.5 %
+\end{verbatim}
+
+\begin{verbatim}
+## Average endorsement score (only +1 to +3): 1.72
+\end{verbatim}
+
+\begin{verbatim}
+## Average rejection score (only -1 to -3): -1.96
+\end{verbatim}
+
+\begin{verbatim}
+## [1] -0.1688269
+\end{verbatim}
+
+\begin{verbatim}
+## [1] 0.4596631
+\end{verbatim}
+
+\begin{verbatim}
+## [1] -1.666667  1.400000
+\end{verbatim}
+
+\subsection{Top 10 lists}\label{top-10-lists}
+
+\begin{verbatim}
+##  
+## ### Explainer: What Do These Metrics Mean?
+## 
+## **Endorsement Rate (%)**: The percentage of participants who rated the item > 0 (leaned toward agreement). High endorsement of false items reflects belief in misconceptions; high endorsement of true items reflects accurate knowledge.  
+## 
+##  **Accuracy (%)**: The percentage of participants who answered the item correctly (endorsed true items, rejected false items).  
+## 
+##  **Mean Endorsement (-3 to +3):** The average signed response across participants. Positive values indicate a general tendency to endorse the item; negative values indicate a tendency to reject it. Larger absolute values reflect stronger directional beliefs.  
+## 
+##  **Avg Certainty (0 to 3):** The average absolute strength of participants’ responses. Higher values reflect stronger confidence in their answers, regardless of correctness or direction.  
+## 
+##  **IDK Count / Percentage:** Number and percentage of participants who selected “I don’t know” (scored as 0).  
+## 
+##  **Item Key (True/False):** Indicates whether the statement was factually true or a common misconception.
+\end{verbatim}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0532}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1702}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0957}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1809}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1489}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1064}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1596}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0851}}@{}}
+\caption{Top 10 Most Endorsed Items (True + False)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 93.74 & 6.26 & 1.84 & 2.04 & 106 & 13.37 & False \\
+2 & 93.24 & 6.76 & 1.67 & 1.86 & 157 & 19.80 & False \\
+15 & 90.87 & 9.13 & 1.97 & 2.31 & 40 & 5.03 & False \\
+3 & 90.34 & 9.66 & 1.43 & 1.77 & 141 & 17.78 & False \\
+13 & 88.25 & 11.75 & 1.66 & 2.01 & 97 & 12.20 & False \\
+49 & 87.43 & 87.43 & 1.52 & 1.92 & 271 & 34.05 & True \\
+44 & 87.42 & 12.58 & 1.25 & 1.63 & 176 & 22.11 & False \\
+25 & 86.17 & 13.83 & 1.19 & 1.62 & 197 & 24.72 & False \\
+41 & 84.29 & 15.71 & 1.38 & 1.94 & 204 & 25.63 & False \\
+4 & 77.99 & 22.01 & 1.07 & 1.94 & 175 & 22.07 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0532}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1702}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0957}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1809}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1489}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1064}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1596}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0851}}@{}}
+\caption{Top 10 Most Endorsed Misconceptions (False
+Only)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 93.74 & 6.26 & 1.84 & 2.04 & 106 & 13.37 & False \\
+2 & 93.24 & 6.76 & 1.67 & 1.86 & 157 & 19.80 & False \\
+15 & 90.87 & 9.13 & 1.97 & 2.31 & 40 & 5.03 & False \\
+3 & 90.34 & 9.66 & 1.43 & 1.77 & 141 & 17.78 & False \\
+13 & 88.25 & 11.75 & 1.66 & 2.01 & 97 & 12.20 & False \\
+44 & 87.42 & 12.58 & 1.25 & 1.63 & 176 & 22.11 & False \\
+25 & 86.17 & 13.83 & 1.19 & 1.62 & 197 & 24.72 & False \\
+41 & 84.29 & 15.71 & 1.38 & 1.94 & 204 & 25.63 & False \\
+4 & 77.99 & 22.01 & 1.07 & 1.94 & 175 & 22.07 & False \\
+22 & 77.82 & 22.18 & 0.85 & 1.61 & 274 & 34.38 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0532}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1702}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0957}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1809}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1489}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1064}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1596}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0851}}@{}}
+\caption{Top 10 Least Endorsed Items (True + False)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+45 & 5.16 & 5.16 & -2.00 & 2.16 & 79 & 9.92 & True \\
+71 & 5.18 & 5.18 & -1.81 & 1.98 & 133 & 16.44 & True \\
+54 & 5.24 & 5.24 & -1.63 & 1.81 & 166 & 20.85 & True \\
+34 & 6.28 & 93.72 & -2.21 & 2.41 & 70 & 8.72 & False \\
+18 & 8.13 & 8.13 & -1.80 & 2.02 & 94 & 11.82 & True \\
+62 & 8.47 & 91.53 & -2.21 & 2.46 & 136 & 17.32 & False \\
+9 & 11.41 & 88.59 & -1.79 & 2.15 & 118 & 14.88 & False \\
+58 & 12.57 & 12.57 & -1.63 & 2.13 & 120 & 15.08 & True \\
+55 & 13.06 & 13.06 & -1.38 & 1.77 & 176 & 22.11 & True \\
+60 & 13.49 & 13.49 & -1.50 & 1.95 & 188 & 23.62 & True \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0532}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1702}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0957}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1809}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1489}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1064}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1596}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0851}}@{}}
+\caption{Top 10 Least Endorsed Misconceptions (False
+Only)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+34 & 6.28 & 93.72 & -2.21 & 2.41 & 70 & 8.72 & False \\
+62 & 8.47 & 91.53 & -2.21 & 2.46 & 136 & 17.32 & False \\
+9 & 11.41 & 88.59 & -1.79 & 2.15 & 118 & 14.88 & False \\
+7 & 14.78 & 85.22 & -1.76 & 2.21 & 76 & 9.58 & False \\
+19 & 17.97 & 82.03 & -1.62 & 2.15 & 166 & 20.88 & False \\
+67 & 19.40 & 80.60 & -0.99 & 1.59 & 450 & 57.32 & False \\
+59 & 22.52 & 77.48 & -0.99 & 1.63 & 272 & 34.17 & False \\
+8 & 28.68 & 71.32 & -1.11 & 1.99 & 128 & 16.12 & False \\
+53 & 29.47 & 70.53 & -0.98 & 1.88 & 287 & 36.06 & False \\
+11 & 30.06 & 69.94 & -1.02 & 1.95 & 113 & 14.21 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0435}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1826}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1391}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0783}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1478}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1217}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0870}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1304}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0696}}@{}}
+\caption{Top 10 Misconceptions with Highest Mean Certainty for Wrong
+Responses}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Certainty\_Wrong
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Certainty\_Wrong
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+EndorsementRate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Count
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+IDK\_Percentage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+15 & 2.353712 & 90.87 & 9.13 & 1.97 & 2.31 & 40 & 5.03 & False \\
+45 & 2.192647 & 5.16 & 5.16 & -2.00 & 2.16 & 79 & 9.92 & True \\
+58 & 2.147208 & 12.57 & 12.57 & -1.63 & 2.13 & 120 & 15.08 & True \\
+18 & 2.079192 & 8.13 & 8.13 & -1.80 & 2.02 & 94 & 11.82 & True \\
+13 & 2.077922 & 88.25 & 11.75 & 1.66 & 2.01 & 97 & 12.20 & False \\
+1 & 2.069876 & 93.74 & 6.26 & 1.84 & 2.04 & 106 & 13.37 & False \\
+71 & 2.001560 & 5.18 & 5.18 & -1.81 & 1.98 & 133 & 16.44 & True \\
+66 & 1.990876 & 16.21 & 16.21 & -1.41 & 1.93 & 131 & 16.69 & True \\
+60 & 1.990494 & 13.49 & 13.49 & -1.50 & 1.95 & 188 & 23.62 & True \\
+69 & 1.976242 & 28.44 & 28.44 & -0.88 & 1.95 & 138 & 17.58 & True \\
+\end{longtable}
+
+\subsection{Regression Model: Predicting Endorsement
+Score}\label{regression-model-predicting-endorsement-score}
+
+\begin{verbatim}
+## 
+## Call:
+## lm(formula = mean_endorsement ~ Num.psych.courses + GPA + Gender + 
+##     Race + Age, data = df)
+## 
+## Residuals:
+##      Min       1Q   Median       3Q      Max 
+## -2.08304 -0.39894  0.00359  0.36009  1.91658 
+## 
+## Coefficients:
+##                    Estimate Std. Error t value Pr(>|t|)    
+## (Intercept)        0.918166   0.168413   5.452 6.62e-08 ***
+## Num.psych.courses -0.078135   0.009928  -7.870 1.14e-14 ***
+## GPA               -0.272320   0.037668  -7.230 1.12e-12 ***
+## GenderM           -0.288211   0.049533  -5.819 8.54e-09 ***
+## GenderNB          -0.468466   0.112560  -4.162 3.49e-05 ***
+## GenderO           -0.536718   0.188022  -2.855  0.00442 ** 
+## RaceB              0.100998   0.105320   0.959  0.33787    
+## RaceM              0.040868   0.095126   0.430  0.66758    
+## RaceO              0.189882   0.098167   1.934  0.05343 .  
+## RaceW             -0.010250   0.063598  -0.161  0.87200    
+## Age                0.004306   0.003926   1.097  0.27310    
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 
+## Residual standard error: 0.5587 on 810 degrees of freedom
+##   (85 observations deleted due to missingness)
+## Multiple R-squared:  0.1561, Adjusted R-squared:  0.1457 
+## F-statistic: 14.98 on 10 and 810 DF,  p-value: < 2.2e-16
+\end{verbatim}
+
+\subsection{Average Misconception Score by Type of Response (Endorsement
+vs.~Rejection)}\label{average-misconception-score-by-type-of-response-endorsement-vs.-rejection}
+
+\begin{verbatim}
+## Average endorsement score (only +1 to +3): 1.72
+\end{verbatim}
+
+\begin{verbatim}
+## Average rejection score (only -1 to -3): -1.96
+\end{verbatim}
+
+\subsection{Recalculate Accuracy
+(Reverse-Coded)}\label{recalculate-accuracy-reverse-coded}
+
+\subsection{Breakdown by Psychology Course Bins: Endorsement, Certainty,
+Accuracy, and
+IDK}\label{breakdown-by-psychology-course-bins-endorsement-certainty-accuracy-and-idk}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1912}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0588}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2353}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2059}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1912}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1176}}@{}}
+\caption{Summary by Psychology Course Group}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Course\_Group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_IDK
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Course\_Group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Avg\_IDK
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+0 & 81 & 0.18 & 1.80 & 0.43 & 29.44 \\
+1--2 & 438 & -0.17 & 1.79 & 0.52 & 26.75 \\
+3--5 & 194 & -0.27 & 1.87 & 0.54 & 23.69 \\
+6+ & 188 & -0.43 & 1.88 & 0.57 & 23.13 \\
+NA & 5 & 0.00 & 1.62 & 0.49 & 22.74 \\
+\end{longtable}
+
+\section{Boxplots by Course Group}\label{boxplots-by-course-group}
+
+\begin{verbatim}
+## Warning: Removed 3 rows containing non-finite outside the scale range
+## (`stat_boxplot()`).
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/boxplots by course group-1.pdf}}
+
+\begin{verbatim}
+## Warning: Removed 3 rows containing non-finite outside the scale range
+## (`stat_boxplot()`).
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/boxplots by course group-2.pdf}}
+
+\begin{verbatim}
+## Warning: Removed 3 rows containing non-finite outside the scale range
+## (`stat_boxplot()`).
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/boxplots by course group-3.pdf}}
+
+\begin{verbatim}
+## Warning: Removed 1 row containing non-finite outside the scale range
+## (`stat_boxplot()`).
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/boxplots by course group-4.pdf}}
+
+\section{ANOVA + post hoc for each
+variable}\label{anova-post-hoc-for-each-variable}
+
+\begin{verbatim}
+##               Df Sum Sq Mean Sq F value   Pr(>F)    
+## Course_Group   3  22.77   7.592   21.77 1.31e-13 ***
+## Residuals    894 311.81   0.349                     
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 8 observations deleted due to missingness
+## $emmeans
+##  Course_Group emmean     SE  df lower.CL upper.CL
+##  0             0.183 0.0660 894   0.0538    0.313
+##  1–2          -0.166 0.0283 894  -0.2216   -0.111
+##  3–5          -0.265 0.0424 894  -0.3484   -0.182
+##  6+           -0.428 0.0431 894  -0.5129   -0.344
+## 
+## Confidence level used: 0.95 
+## 
+## $contrasts
+##  contrast   estimate     SE  df t.ratio p.value
+##  0 - 1–2       0.350 0.0718 894   4.866  <.0001
+##  0 - 3–5       0.449 0.0785 894   5.717  <.0001
+##  0 - (6+)      0.612 0.0788 894   7.760  <.0001
+##  1–2 - 3–5     0.099 0.0510 894   1.943  0.2109
+##  1–2 - (6+)    0.262 0.0515 894   5.089  <.0001
+##  3–5 - (6+)    0.163 0.0604 894   2.700  0.0355
+## 
+## P value adjustment: tukey method for comparing a family of 4 estimates
+\end{verbatim}
+
+\begin{verbatim}
+##               Df Sum Sq Mean Sq F value  Pr(>F)   
+## Course_Group   3   1.63  0.5417   5.356 0.00117 **
+## Residuals    894  90.42  0.1011                   
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 8 observations deleted due to missingness
+## $emmeans
+##  Course_Group emmean     SE  df lower.CL upper.CL
+##  0              1.80 0.0356 894     1.73     1.86
+##  1–2            1.79 0.0152 894     1.76     1.82
+##  3–5            1.87 0.0228 894     1.82     1.91
+##  6+             1.88 0.0232 894     1.84     1.93
+## 
+## Confidence level used: 0.95 
+## 
+## $contrasts
+##  contrast   estimate     SE  df t.ratio p.value
+##  0 - 1–2     0.00622 0.0387 894   0.161  0.9985
+##  0 - 3–5    -0.07381 0.0423 894  -1.747  0.3002
+##  0 - (6+)   -0.08696 0.0425 894  -2.048  0.1712
+##  1–2 - 3–5  -0.08003 0.0274 894  -2.916  0.0190
+##  1–2 - (6+) -0.09318 0.0277 894  -3.358  0.0045
+##  3–5 - (6+) -0.01315 0.0325 894  -0.404  0.9777
+## 
+## P value adjustment: tukey method for comparing a family of 4 estimates
+\end{verbatim}
+
+\begin{verbatim}
+##               Df Sum Sq Mean Sq F value   Pr(>F)    
+## Course_Group   3  1.245  0.4149   19.62 2.53e-12 ***
+## Residuals    894 18.906  0.0211                     
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 8 observations deleted due to missingness
+## $emmeans
+##  Course_Group emmean      SE  df lower.CL upper.CL
+##  0             0.431 0.01630 894    0.399    0.463
+##  1–2           0.516 0.00696 894    0.502    0.530
+##  3–5           0.541 0.01040 894    0.520    0.561
+##  6+            0.574 0.01060 894    0.554    0.595
+## 
+## Confidence level used: 0.95 
+## 
+## $contrasts
+##  contrast   estimate     SE  df t.ratio p.value
+##  0 - 1–2     -0.0850 0.0177 894  -4.803  <.0001
+##  0 - 3–5     -0.1097 0.0193 894  -5.678  <.0001
+##  0 - (6+)    -0.1432 0.0194 894  -7.377  <.0001
+##  1–2 - 3–5   -0.0248 0.0126 894  -1.972  0.1993
+##  1–2 - (6+)  -0.0582 0.0127 894  -4.590  <.0001
+##  3–5 - (6+)  -0.0335 0.0149 894  -2.250  0.1108
+## 
+## P value adjustment: tukey method for comparing a family of 4 estimates
+\end{verbatim}
+
+\begin{verbatim}
+##               Df Sum Sq Mean Sq F value   Pr(>F)    
+## Course_Group   3   3621  1207.1   6.106 0.000411 ***
+## Residuals    896 177118   197.7                     
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 6 observations deleted due to missingness
+## $emmeans
+##  Course_Group emmean    SE  df lower.CL upper.CL
+##  0              29.4 1.560 896     26.4     32.5
+##  1–2            26.7 0.673 896     25.4     28.1
+##  3–5            23.7 1.010 896     21.7     25.7
+##  6+             23.1 1.030 896     21.1     25.1
+## 
+## Confidence level used: 0.95 
+## 
+## $contrasts
+##  contrast   estimate   SE  df t.ratio p.value
+##  0 - 1–2       2.697 1.70 896   1.585  0.3874
+##  0 - 3–5       5.756 1.86 896   3.095  0.0109
+##  0 - (6+)      6.307 1.87 896   3.375  0.0043
+##  1–2 - 3–5     3.059 1.21 896   2.522  0.0572
+##  1–2 - (6+)    3.610 1.23 896   2.944  0.0175
+##  3–5 - (6+)    0.551 1.44 896   0.383  0.9809
+## 
+## P value adjustment: tukey method for comparing a family of 4 estimates
+\end{verbatim}
+
+\begin{verbatim}
+## Levene's Test for Homogeneity of Variance (center = median)
+##        Df F value Pr(>F)
+## group   3  0.4015  0.752
+##       894
+\end{verbatim}
+
+\begin{verbatim}
+## 
+##  Shapiro-Wilk normality test
+## 
+## data:  residuals(aov_model)
+## W = 0.99854, p-value = 0.6721
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/ANOVA and post hoc-1.pdf}}
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/ANOVA and post hoc-2.pdf}}
+
+\section{Added 7 23}\label{added-7-23}
+
+\subsection{ANOVA with new coursework}\label{anova-with-new-coursework}
+
+\begin{verbatim}
+##  [1] "id"                "Myth"              "certainty"        
+##  [4] "Psych_Exposure"    "Gender"            "Race"             
+##  [7] "GPA"               "Age"               "Num.psych.courses"
+## [10] "School.year"       "Major"             "Is.Psych.Major"   
+## [13] "abs_certainty"     "Correct"           "Certainty_Correct"
+## [16] "Certainty_Wrong"   "Brief_Title"
+\end{verbatim}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1654}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0315}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1339}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1181}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1181}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1024}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1102}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0945}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0709}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0551}}@{}}
+\caption{Mean endorsement scores, certainty, accuracy, and IDK rates by
+number of psychology courses.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Exposure\_CoursesOnly
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+SD\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+SD\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+SD\_Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_IDK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+SD\_IDK
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Exposure\_CoursesOnly
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+SD\_Endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+SD\_Certainty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+SD\_Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean\_IDK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+SD\_IDK
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1--2 Courses & 438 & -0.17 & 0.59 & 1.79 & 0.30 & 0.52 & 0.15 & 26.75 &
+14.53 \\
+3--4 Courses & 154 & -0.27 & 0.61 & 1.85 & 0.34 & 0.54 & 0.15 & 23.74 &
+11.33 \\
+5+ Courses & 228 & -0.40 & 0.56 & 1.89 & 0.32 & 0.57 & 0.13 & 23.20 &
+12.41 \\
+No Exposure & 81 & 0.18 & 0.62 & 1.80 & 0.34 & 0.43 & 0.15 & 29.44 &
+19.52 \\
+NA & 5 & 0.00 & 0.21 & 1.62 & 0.28 & 0.49 & 0.06 & 22.74 & 12.36 \\
+\end{longtable}
+
+\begin{verbatim}
+##                       Df Sum Sq Mean Sq F value   Pr(>F)    
+## Exposure_CoursesOnly   3  21.65   7.217   20.62 6.35e-13 ***
+## Residuals            894 312.94   0.350                     
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 8 observations deleted due to missingness
+\end{verbatim}
+
+\begin{verbatim}
+##   Tukey multiple comparisons of means
+##     95% family-wise confidence level
+## 
+## Fit: aov(formula = mean_endorsement ~ Exposure_CoursesOnly, data = df_temp)
+## 
+## $Exposure_CoursesOnly
+##                               diff        lwr         upr     p adj
+## 3–4 Courses-1–2 Courses -0.1051569 -0.2479043  0.03759045 0.2304092
+## 5+ Courses-1–2 Courses  -0.2294586 -0.3539155 -0.10500164 0.0000144
+## No Exposure-1–2 Courses  0.3495577  0.1643400  0.53477534 0.0000083
+## 5+ Courses-3–4 Courses  -0.1243016 -0.2831379  0.03453462 0.1834237
+## No Exposure-3–4 Courses  0.4547146  0.2448456  0.66458364 0.0000002
+## No Exposure-5+ Courses   0.5790163  0.3811332  0.77689937 0.0000000
+\end{verbatim}
+
+\begin{verbatim}
+## Call:
+##    aov(formula = IDK_Percentage ~ Exposure_CoursesOnly, data = df_temp)
+## 
+## Terms:
+##                 Exposure_CoursesOnly Residuals
+## Sum of Squares               3618.95 177119.85
+## Deg. of Freedom                    3       896
+## 
+## Residual standard error: 14.05982
+## Estimated effects may be unbalanced
+## 6 observations deleted due to missingness
+\end{verbatim}
+
+\begin{verbatim}
+## Warning in leveneTest.default(y = y, group = group, ...): group coerced to
+## factor.
+\end{verbatim}
+
+\begin{verbatim}
+## Levene's Test for Homogeneity of Variance (center = median)
+##        Df F value Pr(>F)
+## group   3  0.8527 0.4653
+##       894
+\end{verbatim}
+
+\begin{verbatim}
+## 
+##  Shapiro-Wilk normality test
+## 
+## data:  residuals(aov_model_courses)
+## W = 0.99859, p-value = 0.7036
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/changing exposure variable to just coursework temporarily-1.pdf}}
+
+\subsection{Regression Endorsement
+Score}\label{regression-endorsement-score}
+
+\begin{verbatim}
+## 
+## Call:
+## lm(formula = mean_endorsement ~ Num.psych.courses + GPA + Gender + 
+##     Race + Age, data = df)
+## 
+## Residuals:
+##      Min       1Q   Median       3Q      Max 
+## -2.08304 -0.39894  0.00359  0.36009  1.91658 
+## 
+## Coefficients:
+##                    Estimate Std. Error t value Pr(>|t|)    
+## (Intercept)        0.918166   0.168413   5.452 6.62e-08 ***
+## Num.psych.courses -0.078135   0.009928  -7.870 1.14e-14 ***
+## GPA               -0.272320   0.037668  -7.230 1.12e-12 ***
+## GenderM           -0.288211   0.049533  -5.819 8.54e-09 ***
+## GenderNB          -0.468466   0.112560  -4.162 3.49e-05 ***
+## GenderO           -0.536718   0.188022  -2.855  0.00442 ** 
+## RaceB              0.100998   0.105320   0.959  0.33787    
+## RaceM              0.040868   0.095126   0.430  0.66758    
+## RaceO              0.189882   0.098167   1.934  0.05343 .  
+## RaceW             -0.010250   0.063598  -0.161  0.87200    
+## Age                0.004306   0.003926   1.097  0.27310    
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 
+## Residual standard error: 0.5587 on 810 degrees of freedom
+##   (85 observations deleted due to missingness)
+## Multiple R-squared:  0.1561, Adjusted R-squared:  0.1457 
+## F-statistic: 14.98 on 10 and 810 DF,  p-value: < 2.2e-16
+\end{verbatim}
+
+\begin{verbatim}
+##                       GVIF Df GVIF^(1/(2*Df))
+## Num.psych.courses 1.124455  1        1.060403
+## GPA               1.053290  1        1.026299
+## Gender            1.094786  3        1.015208
+## Race              1.066094  4        1.008032
+## Age               1.081061  1        1.039741
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/endorsement-regression2-1.pdf}}
+
+\begin{verbatim}
+## 
+## Call:
+## lm(formula = mean_endorsement ~ Num.psych.courses + Is.Psych.Major + 
+##     GPA + Gender + Race + Age, data = df)
+## 
+## Residuals:
+##      Min       1Q   Median       3Q      Max 
+## -2.08749 -0.40529  0.00023  0.36491  1.91384 
+## 
+## Coefficients:
+##                    Estimate Std. Error t value Pr(>|t|)    
+## (Intercept)        0.926629   0.169187   5.477 5.78e-08 ***
+## Num.psych.courses -0.073325   0.013236  -5.540 4.09e-08 ***
+## Is.Psych.Major    -0.031079   0.056523  -0.550   0.5826    
+## GPA               -0.274700   0.037932  -7.242 1.03e-12 ***
+## GenderM           -0.290366   0.049709  -5.841 7.50e-09 ***
+## GenderNB          -0.470112   0.112648  -4.173 3.33e-05 ***
+## GenderO           -0.540416   0.188223  -2.871   0.0042 ** 
+## RaceB              0.102180   0.105387   0.970   0.3326    
+## RaceM              0.046952   0.095808   0.490   0.6242    
+## RaceO              0.192985   0.098371   1.962   0.0501 .  
+## RaceW             -0.008301   0.063724  -0.130   0.8964    
+## Age                0.004112   0.003943   1.043   0.2973    
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 
+## Residual standard error: 0.5589 on 809 degrees of freedom
+##   (85 observations deleted due to missingness)
+## Multiple R-squared:  0.1564, Adjusted R-squared:  0.1449 
+## F-statistic: 13.64 on 11 and 809 DF,  p-value: < 2.2e-16
+\end{verbatim}
+
+\begin{verbatim}
+##                       GVIF Df GVIF^(1/(2*Df))
+## Num.psych.courses 1.996710  1        1.413050
+## Is.Psych.Major    1.921439  1        1.386160
+## GPA               1.067186  1        1.033047
+## Gender            1.103019  3        1.016476
+## Race              1.081732  4        1.009869
+## Age               1.089718  1        1.043896
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/endorsement-regression2-2.pdf}}
+\#\# Adding Table 2
+
+\begin{longtable}[]{@{}lrl@{}}
+\caption{Table 2a. Mean misconception scores by gender
+(M/F/NB/O).}\tabularnewline
+\toprule\noalign{}
+Group & N & Mean (SD) \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Group & N & Mean (SD) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+F & 667 & -0.16 (0.61) \\
+M & 199 & -0.31 (0.62) \\
+NB & 29 & -0.63 (0.33) \\
+O & 11 & -0.58 (0.37) \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lrl@{}}
+\caption{Table 2b. Mean misconception scores by race
+(W/B/A/M/O).}\tabularnewline
+\toprule\noalign{}
+Group & N & Mean (SD) \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Group & N & Mean (SD) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A & 103 & -0.22 (0.55) \\
+B & 50 & -0.06 (0.58) \\
+M & 63 & -0.22 (0.66) \\
+O & 60 & -0.06 (0.64) \\
+W & 630 & -0.24 (0.61) \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lrl@{}}
+\caption{Table 2c. Mean misconception scores by academic year
+(1/2/3/4/5+).}\tabularnewline
+\toprule\noalign{}
+Group & N & Mean (SD) \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Group & N & Mean (SD) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Fifth-year or beyond & 34 & -0.38 (0.70) \\
+First-year student/Freshman & 304 & -0.10 (0.67) \\
+Fourth-year student/Senior & 169 & -0.26 (0.56) \\
+Second-year/Sophomore & 206 & -0.22 (0.55) \\
+Third-year student/Junior & 189 & -0.30 (0.58) \\
+NA & 4 & -0.25 (0.33) \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lrl@{}}
+\caption{Table 2d. Mean misconception scores by psychology exposure
+(0/1--2/3--5/6+).}\tabularnewline
+\toprule\noalign{}
+Group & N & Mean (SD) \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Group & N & Mean (SD) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+High Exposure & 382 & -0.35 (0.58) \\
+No Exposure & 86 & 0.17 (0.61) \\
+Some Exposure & 438 & -0.17 (0.59) \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lrl@{}}
+\caption{Table 2. Mean misconception scores by exposure to psychology
+courses (0/1--2/3--5/6+).}\tabularnewline
+\toprule\noalign{}
+Psychology Exposure & N & Mean (SD) \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Psychology Exposure & N & Mean (SD) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+High Exposure & 382 & -0.35 (0.58) \\
+No Exposure & 86 & 0.17 (0.61) \\
+Some Exposure & 438 & -0.17 (0.59) \\
+\end{longtable}
+
+\subsection{Adding Table 3}\label{adding-table-3}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0338}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.2635}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0878}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0878}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0878}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0878}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0878}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0878}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0878}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0878}}@{}}
+\caption{Table 3. Misconception survey statements ordered by average
+endorsement with subgroup means (SDs).}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brief\_Title
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mall (SDall)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+PM (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+NPM (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y1 (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y2 (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y3 (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y4 (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y5+ (SD)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brief\_Title
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mall (SDall)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+PM (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+NPM (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y1 (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y2 (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y3 (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y4 (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Y5+ (SD)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+15 & Learning styles & 1.87 (1.46) & 1.81 (1.56) & 1.90 (1.40) & 1.87
+(1.36) & 1.98 (1.40) & 1.96 (1.41) & 1.60 (1.70) & 2.07 (1.39) \\
+1 & Subliminal messages & 1.59 (1.28) & 1.66 (1.32) & 1.56 (1.26) & 1.37
+(1.31) & 1.71 (1.18) & 1.63 (1.33) & 1.78 (1.22) & 1.61 (1.48) \\
+13 & Mother-infant bond & 1.46 (1.42) & 1.52 (1.44) & 1.42 (1.41) & 1.38
+(1.41) & 1.45 (1.39) & 1.56 (1.41) & 1.45 (1.45) & 1.72 (1.53) \\
+2 & Crack babies & 1.34 (1.21) & 1.31 (1.24) & 1.36 (1.20) & 1.32 (1.22)
+& 1.60 (1.20) & 1.31 (1.18) & 1.12 (1.24) & 1.26 (1.12) \\
+3 & Stick with answer & 1.18 (1.29) & 1.12 (1.29) & 1.21 (1.29) & 1.25
+(1.23) & 1.04 (1.34) & 1.21 (1.28) & 1.18 (1.36) & 1.26 (1.15) \\
+41 & IQ tests biased & 1.03 (1.51) & 1.37 (1.37) & 0.84 (1.55) & 0.82
+(1.52) & 1.09 (1.38) & 1.20 (1.56) & 1.05 (1.60) & 1.43 (1.17) \\
+49 & AI diagnoses are accurate & 1.00 (1.36) & 1.10 (1.33) & 0.95 (1.38)
+& 0.75 (1.36) & 1.13 (1.31) & 1.10 (1.37) & 1.22 (1.27) & 0.80 (1.79) \\
+44 & Psychological problems and self-esteem & 0.97 (1.25) & 0.87 (1.31)
+& 1.03 (1.21) & 1.04 (1.26) & 0.97 (1.28) & 0.87 (1.30) & 1.02 (1.14) &
+0.73 (1.28) \\
+25 & Psychotherapy & 0.89 (1.25) & 0.87 (1.38) & 0.91 (1.17) & 0.82
+(1.16) & 1.07 (1.22) & 0.85 (1.30) & 0.88 (1.29) & 0.87 (1.59) \\
+48 & Men and women communication & 0.87 (1.57) & 0.71 (1.56) & 0.96
+(1.56) & 0.86 (1.58) & 0.94 (1.55) & 0.81 (1.65) & 0.90 (1.42) & 0.53
+(1.80) \\
+4 & Four tastes & 0.83 (1.66) & 0.88 (1.56) & 0.80 (1.72) & 0.82 (1.64)
+& 0.82 (1.74) & 0.92 (1.54) & 0.93 (1.66) & 0.16 (1.90) \\
+33 & Learn reward & 0.73 (1.81) & 0.72 (1.87) & 0.75 (1.77) & 0.70
+(1.82) & 0.74 (1.86) & 0.79 (1.71) & 0.78 (1.79) & 0.52 (2.06) \\
+39 & Sleepwalker & 0.72 (1.67) & 0.77 (1.64) & 0.69 (1.69) & 0.60 (1.76)
+& 0.64 (1.73) & 0.85 (1.51) & 0.92 (1.57) & 0.65 (1.72) \\
+23 & Suicide elderly & 0.59 (1.40) & 0.60 (1.43) & 0.58 (1.39) & 0.63
+(1.42) & 0.72 (1.32) & 0.42 (1.54) & 0.59 (1.28) & 0.29 (1.49) \\
+50 & Midlife crisis is common & 0.57 (1.24) & 0.63 (1.25) & 0.54 (1.23)
+& 0.50 (1.29) & 0.65 (1.28) & 0.66 (1.22) & 0.52 (1.13) & 0.40 (1.10) \\
+22 & Psychological profiling & 0.56 (1.31) & 0.56 (1.35) & 0.55 (1.29) &
+0.73 (1.20) & 0.46 (1.35) & 0.43 (1.34) & 0.52 (1.39) & 0.48 (1.48) \\
+12 & Sugar & 0.55 (1.52) & 0.53 (1.57) & 0.56 (1.50) & 0.62 (1.47) &
+0.68 (1.52) & 0.41 (1.53) & 0.54 (1.54) & -0.03 (1.78) \\
+31 & Lonely elderly & 0.41 (1.43) & 0.39 (1.40) & 0.42 (1.45) & 0.32
+(1.42) & 0.52 (1.39) & 0.35 (1.55) & 0.43 (1.37) & 0.68 (1.42) \\
+52 & Prediction of future violence & 0.37 (1.15) & 0.21 (1.15) & 0.46
+(1.14) & 0.40 (1.09) & 0.46 (1.15) & 0.28 (1.28) & 0.34 (1.09) & 0.27
+(1.14) \\
+30 & Left/right brain & 0.35 (1.79) & 0.15 (1.82) & 0.47 (1.77) & 0.56
+(1.66) & 0.32 (1.86) & 0.18 (1.84) & 0.32 (1.80) & 0.06 (2.03) \\
+17 & Personality categories & 0.29 (1.59) & 0.35 (1.63) & 0.25 (1.58) &
+0.39 (1.53) & 0.13 (1.63) & 0.16 (1.58) & 0.45 (1.61) & 0.14 (1.88) \\
+72 & Children languages learning & 0.23 (1.62) & 0.24 (1.65) & 0.22
+(1.61) & 0.34 (1.55) & 0.30 (1.57) & 0.12 (1.62) & 0.09 (1.72) & 0.15
+(2.05) \\
+21 & Suicide talk & 0.22 (1.66) & 0.29 (1.73) & 0.17 (1.63) & 0.35
+(1.62) & 0.20 (1.52) & 0.26 (1.76) & -0.04 (1.74) & 0.13 (1.93) \\
+26 & Electroconvulsive shock is OK & 0.18 (1.56) & 0.10 (1.67) & 0.23
+(1.50) & 0.12 (1.55) & 0.38 (1.61) & 0.07 (1.56) & 0.18 (1.48) & 0.19
+(1.78) \\
+51 & Terrorists are mentally ill & 0.15 (1.46) & 0.12 (1.49) & 0.16
+(1.45) & 0.16 (1.50) & 0.30 (1.37) & -0.01 (1.47) & 0.19 (1.47) & -0.23
+(1.52) \\
+68 & Jet lag equal & 0.13 (1.30) & 0.04 (1.28) & 0.18 (1.31) & 0.21
+(1.23) & 0.13 (1.36) & 0.07 (1.36) & -0.01 (1.30) & 0.47 (1.17) \\
+35 & Baby stimulation & 0.06 (1.47) & -0.01 (1.41) & 0.10 (1.50) & 0.27
+(1.48) & -0.11 (1.52) & -0.01 (1.35) & 0.00 (1.50) & 0.00 (1.48) \\
+14 & Mother food & 0.04 (1.63) & -0.03 (1.69) & 0.08 (1.60) & 0.12
+(1.66) & 0.17 (1.61) & -0.36 (1.59) & 0.25 (1.55) & -0.31 (1.91) \\
+64 & Creative people and disorders & 0.03 (1.17) & 0.01 (1.25) & 0.04
+(1.13) & 0.02 (1.19) & 0.10 (1.17) & 0.00 (1.17) & -0.02 (1.16) & 0.10
+(1.18) \\
+27 & Opposites attract & -0.08 (1.66) & -0.28 (1.71) & 0.04 (1.63) &
+-0.02 (1.69) & -0.10 (1.75) & -0.05 (1.66) & -0.09 (1.49) & -0.48
+(1.84) \\
+5 & Extrasensory perception & -0.16 (1.12) & -0.24 (1.15) & -0.11 (1.10)
+& -0.15 (1.14) & -0.14 (1.01) & -0.25 (1.16) & -0.13 (1.10) & 0.13
+(1.36) \\
+36 & Boy-girl differences & -0.17 (1.27) & -0.12 (1.27) & -0.20 (1.27) &
+-0.25 (1.21) & -0.04 (1.34) & -0.29 (1.25) & -0.07 (1.22) & 0.06
+(1.50) \\
+32 & Child memory & -0.18 (1.39) & -0.19 (1.41) & -0.17 (1.38) & -0.19
+(1.33) & -0.10 (1.54) & -0.14 (1.32) & -0.24 (1.39) & -0.48 (1.48) \\
+6 & Learn while sleeping & -0.19 (1.31) & -0.21 (1.32) & -0.17 (1.30) &
+-0.17 (1.34) & -0.08 (1.23) & -0.22 (1.36) & -0.28 (1.23) & -0.23
+(1.52) \\
+57 & Adult human brains and new neurons & -0.19 (1.58) & -0.19 (1.56) &
+-0.20 (1.59) & -0.31 (1.56) & -0.12 (1.48) & -0.21 (1.69) & -0.01 (1.58)
+& -0.40 (1.71) \\
+47 & Abused function normally & -0.20 (1.53) & -0.29 (1.55) & -0.15
+(1.52) & -0.11 (1.54) & -0.19 (1.58) & -0.30 (1.55) & -0.30 (1.47) &
+0.00 (1.41) \\
+61 & Negative reinforcement & -0.22 (2.06) & -0.51 (2.17) & -0.07 (1.99)
+& 0.02 (2.01) & -0.05 (2.16) & -0.38 (1.99) & -0.70 (2.02) & -0.23
+(2.27) \\
+24 & Insanity defense & -0.25 (1.09) & -0.30 (1.17) & -0.22 (1.03) &
+-0.32 (1.03) & -0.23 (0.95) & -0.22 (1.17) & -0.18 (1.21) & -0.23
+(1.15) \\
+40 & Hypnosis crime & -0.26 (1.46) & -0.41 (1.49) & -0.17 (1.44) & -0.12
+(1.46) & -0.11 (1.37) & -0.48 (1.52) & -0.36 (1.45) & -0.61 (1.61) \\
+10 & Hypnosis & -0.27 (1.36) & -0.39 (1.40) & -0.20 (1.33) & -0.08
+(1.34) & -0.41 (1.39) & -0.46 (1.31) & -0.24 (1.31) & 0.00 (1.61) \\
+43 & Eyes give off light & -0.27 (1.53) & -0.24 (1.48) & -0.29 (1.56) &
+-0.09 (1.55) & -0.37 (1.58) & -0.30 (1.49) & -0.26 (1.45) & -1.13
+(1.38) \\
+42 & Handwriting shows personality & -0.30 (1.45) & -0.41 (1.47) & -0.24
+(1.44) & -0.32 (1.50) & -0.08 (1.39) & -0.39 (1.50) & -0.49 (1.41) &
+0.00 (1.20) \\
+46 & Happiness and external circumstances & -0.33 (1.64) & -0.39 (1.63)
+& -0.29 (1.65) & -0.16 (1.70) & -0.43 (1.52) & -0.49 (1.60) & -0.29
+(1.69) & -0.40 (1.90) \\
+67 & Photographic memory & -0.42 (1.07) & -0.48 (1.08) & -0.39 (1.06) &
+-0.25 (1.04) & -0.53 (1.12) & -0.46 (1.09) & -0.54 (0.96) & -0.40
+(1.22) \\
+29 & Brain capacity & -0.46 (1.81) & -0.54 (1.84) & -0.42 (1.79) & -0.29
+(1.72) & -0.50 (1.79) & -0.61 (1.89) & -0.52 (1.85) & -0.48 (2.11) \\
+37 & Full moon & -0.49 (1.54) & -0.66 (1.51) & -0.38 (1.54) & -0.60
+(1.56) & -0.48 (1.61) & -0.37 (1.56) & -0.55 (1.40) & 0.06 (1.36) \\
+53 & Sexual orientation and choices & -0.63 (1.51) & -0.79 (1.47) &
+-0.54 (1.53) & -0.32 (1.56) & -0.77 (1.41) & -0.82 (1.50) & -0.68 (1.44)
+& -1.13 (1.78) \\
+59 & Schizophrenia and twins & -0.65 (1.30) & -0.77 (1.40) & -0.59
+(1.24) & -0.45 (1.28) & -0.64 (1.34) & -0.90 (1.31) & -0.79 (1.20) &
+-0.37 (1.38) \\
+20 & Schizophrenia split personality & -0.68 (1.85) & -1.21 (1.85) &
+-0.39 (1.79) & -0.33 (1.79) & -0.75 (1.86) & -0.92 (1.92) & -0.79 (1.80)
+& -1.69 (1.65) \\
+69 & Reading Once & -0.72 (1.77) & -0.69 (1.77) & -0.74 (1.77) & -0.83
+(1.78) & -0.98 (1.83) & -0.45 (1.67) & -0.41 (1.76) & -1.37 (1.50) \\
+16 & Polygraph & -0.77 (1.74) & -0.92 (1.80) & -0.69 (1.70) & -0.52
+(1.66) & -0.90 (1.69) & -0.96 (1.80) & -0.80 (1.78) & -1.10 (1.97) \\
+38 & Mental disorder violence & -0.77 (1.49) & -1.03 (1.52) & -0.63
+(1.45) & -0.47 (1.48) & -0.79 (1.49) & -0.95 (1.42) & -0.98 (1.56) &
+-1.29 (1.24) \\
+11 & Eyewitness & -0.87 (1.75) & -1.19 (1.79) & -0.70 (1.71) & -0.61
+(1.68) & -0.92 (1.70) & -0.96 (1.83) & -1.01 (1.80) & -1.76 (1.70) \\
+28 & Safety in numbers & -0.90 (1.95) & -1.38 (1.88) & -0.62 (1.94) &
+-0.63 (1.98) & -0.98 (2.02) & -0.99 (1.87) & -1.06 (1.88) & -1.32
+(1.97) \\
+8 & Human memory & -0.93 (1.74) & -1.07 (1.71) & -0.85 (1.76) & -0.67
+(1.74) & -0.99 (1.66) & -1.11 (1.70) & -1.00 (1.80) & -1.48 (2.00) \\
+55 & Exposure is effective & -1.08 (1.34) & -1.55 (1.25) & -0.82 (1.32)
+& -1.00 (1.41) & -1.15 (1.30) & -0.98 (1.24) & -1.23 (1.33) & -1.07
+(1.53) \\
+60 & Crowd behavior & -1.14 (1.46) & -1.09 (1.52) & -1.17 (1.42) & -1.17
+(1.42) & -1.11 (1.53) & -1.18 (1.50) & -1.11 (1.39) & -1.17 (1.51) \\
+66 & People dream & -1.17 (1.52) & -1.12 (1.54) & -1.20 (1.51) & -1.28
+(1.44) & -1.33 (1.52) & -1.02 (1.59) & -0.96 (1.54) & -1.13 (1.63) \\
+56 & Autism spectrum disorder & -1.18 (1.35) & -1.22 (1.38) & -1.16
+(1.34) & -1.12 (1.33) & -1.30 (1.33) & -1.15 (1.36) & -1.21 (1.41) &
+-1.23 (1.36) \\
+19 & Astrologers & -1.28 (1.61) & -1.24 (1.55) & -1.31 (1.64) & -1.17
+(1.64) & -1.36 (1.58) & -1.36 (1.65) & -1.31 (1.48) & -1.28 (1.87) \\
+54 & Teenagers' dangerous behavior & -1.29 (1.20) & -1.47 (1.17) & -1.20
+(1.21) & -1.16 (1.29) & -1.38 (1.17) & -1.28 (1.19) & -1.43 (1.03) &
+-1.33 (1.45) \\
+58 & Implant false memories & -1.38 (1.59) & -1.50 (1.69) & -1.32 (1.53)
+& -1.33 (1.51) & -1.49 (1.52) & -1.31 (1.77) & -1.47 (1.59) & -1.17
+(1.72) \\
+9 & Remember abuse & -1.52 (1.47) & -1.48 (1.45) & -1.54 (1.48) & -1.35
+(1.51) & -1.60 (1.41) & -1.47 (1.55) & -1.74 (1.25) & -1.84 (1.70) \\
+71 & Mother's voice & -1.52 (1.26) & -1.67 (1.15) & -1.43 (1.31) & -1.31
+(1.29) & -1.45 (1.25) & -1.64 (1.22) & -1.75 (1.23) & -2.00 (1.00) \\
+7 & Mental illness cause & -1.59 (1.58) & -1.86 (1.46) & -1.44 (1.62) &
+-1.15 (1.68) & -1.73 (1.43) & -1.80 (1.58) & -1.88 (1.39) & -2.16
+(1.46) \\
+18 & Parenting personalities & -1.59 (1.26) & -1.65 (1.18) & -1.56
+(1.31) & -1.51 (1.24) & -1.41 (1.46) & -1.78 (1.11) & -1.71 (1.21) &
+-1.76 (1.24) \\
+45 & Innocents confess to crimes & -1.80 (1.25) & -2.00 (1.17) & -1.69
+(1.28) & -1.66 (1.28) & -1.81 (1.20) & -1.80 (1.28) & -1.98 (1.26) &
+-2.20 (0.92) \\
+62 & Vaccines and autism & -1.83 (1.46) & -2.06 (1.40) & -1.70 (1.48) &
+-1.64 (1.42) & -1.94 (1.35) & -1.99 (1.49) & -1.82 (1.55) & -1.97
+(1.67) \\
+34 & Cramming & -2.02 (1.31) & -2.16 (1.26) & -1.94 (1.34) & -1.85
+(1.42) & -2.23 (1.13) & -1.99 (1.32) & -2.11 (1.23) & -1.90 (1.64) \\
+\end{longtable}
+
+\subsection{Source Distribution by
+Myth}\label{source-distribution-by-myth}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/source1-1.pdf}}
+
+\subsection{Most and Least Endorsed Myths by
+Source}\label{most-and-least-endorsed-myths-by-source}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0562}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.4157}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1910}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0449}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0674}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1348}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0899}}@{}}
+\caption{Top 10 Most Endorsed Items (Class Source)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+total
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+prop\_source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+total
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+prop\_source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+15 & In a class in high school or college & 1.998188 & 552 & 750 &
+0.7360000 & False \\
+1 & In a class in high school or college & 1.931398 & 379 & 678 &
+0.5589971 & False \\
+41 & In a class in high school or college & 1.798271 & 347 & 586 &
+0.5921502 & False \\
+3 & In a class in high school or college & 1.606648 & 361 & 644 &
+0.5605590 & False \\
+2 & In a class in high school or college & 1.816129 & 310 & 628 &
+0.4936306 & False \\
+13 & In a class in high school or college & 1.927215 & 316 & 693 &
+0.4559885 & False \\
+4 & In a class in high school or college & 1.209639 & 415 & 611 &
+0.6792144 & False \\
+25 & In a class in high school or college & 1.218935 & 338 & 591 &
+0.5719120 & False \\
+44 & In a class in high school or college & 1.336570 & 309 & 613 &
+0.5040783 & False \\
+48 & In a class in high school or college & 1.190283 & 247 & 696 &
+0.3548851 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0562}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.4157}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1910}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0449}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0674}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1348}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0899}}@{}}
+\caption{Top 10 Most Endorsed Misconceptions (Class
+Source)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+total
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+prop\_source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+total
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+prop\_source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+15 & In a class in high school or college & 1.998188 & 552 & 750 &
+0.7360000 & False \\
+1 & In a class in high school or college & 1.931398 & 379 & 678 &
+0.5589971 & False \\
+41 & In a class in high school or college & 1.798271 & 347 & 586 &
+0.5921502 & False \\
+3 & In a class in high school or college & 1.606648 & 361 & 644 &
+0.5605590 & False \\
+2 & In a class in high school or college & 1.816129 & 310 & 628 &
+0.4936306 & False \\
+13 & In a class in high school or college & 1.927215 & 316 & 693 &
+0.4559885 & False \\
+4 & In a class in high school or college & 1.209639 & 415 & 611 &
+0.6792144 & False \\
+25 & In a class in high school or college & 1.218935 & 338 & 591 &
+0.5719120 & False \\
+44 & In a class in high school or college & 1.336570 & 309 & 613 &
+0.5040783 & False \\
+48 & In a class in high school or college & 1.190283 & 247 & 696 &
+0.3548851 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}rlrrrrl@{}}
+\caption{Top 10 Most Endorsed Items (Elsewhere Source)}\tabularnewline
+\toprule\noalign{}
+Myth & Source & mean\_endorsement & n & total & prop\_source &
+ItemKey \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Myth & Source & mean\_endorsement & n & total & prop\_source &
+ItemKey \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+13 & Elsewhere & 1.630225 & 311 & 693 & 0.4487734 & False \\
+39 & Elsewhere & 1.187320 & 347 & 614 & 0.5651466 & True \\
+1 & Elsewhere & 1.858333 & 240 & 678 & 0.3539823 & False \\
+2 & Elsewhere & 1.594262 & 244 & 628 & 0.3885350 & False \\
+49 & Elsewhere & 1.622951 & 183 & 515 & 0.3553398 & True \\
+22 & Elsewhere & 1.056391 & 266 & 513 & 0.5185185 & False \\
+50 & Elsewhere & 0.976431 & 297 & 543 & 0.5469613 & False \\
+48 & Elsewhere & 0.957672 & 378 & 696 & 0.5431034 & False \\
+23 & Elsewhere & 1.105263 & 228 & 517 & 0.4410058 & True \\
+44 & Elsewhere & 1.275862 & 232 & 613 & 0.3784666 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}rlrrrrl@{}}
+\caption{Top 10 Most Endorsed Misconceptions (Elsewhere
+Source)}\tabularnewline
+\toprule\noalign{}
+Myth & Source & mean\_endorsement & n & total & prop\_source &
+ItemKey \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Myth & Source & mean\_endorsement & n & total & prop\_source &
+ItemKey \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+13 & Elsewhere & 1.6302251 & 311 & 693 & 0.4487734 & False \\
+1 & Elsewhere & 1.8583333 & 240 & 678 & 0.3539823 & False \\
+2 & Elsewhere & 1.5942623 & 244 & 628 & 0.3885350 & False \\
+22 & Elsewhere & 1.0563910 & 266 & 513 & 0.5185185 & False \\
+50 & Elsewhere & 0.9764310 & 297 & 543 & 0.5469613 & False \\
+48 & Elsewhere & 0.9576720 & 378 & 696 & 0.5431034 & False \\
+44 & Elsewhere & 1.2758621 & 232 & 613 & 0.3784666 & False \\
+12 & Elsewhere & 0.7761628 & 344 & 607 & 0.5667216 & False \\
+15 & Elsewhere & 1.8862275 & 167 & 750 & 0.2226667 & False \\
+3 & Elsewhere & 1.1924883 & 213 & 644 & 0.3307453 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0562}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.4157}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1910}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0449}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0674}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1348}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0899}}@{}}
+\caption{Top 10 Least Endorsed Items (Class Source)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+total
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+prop\_source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+total
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+prop\_source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+34 & In a class in high school or college & -2.334992 & 603 & 722 &
+0.8351801 & False \\
+54 & In a class in high school or college & -1.806794 & 471 & 621 &
+0.7584541 & True \\
+58 & In a class in high school or college & -1.957286 & 398 & 665 &
+0.5984962 & True \\
+28 & In a class in high school or college & -1.814645 & 437 & 684 &
+0.6388889 & False \\
+60 & In a class in high school or college & -1.973761 & 343 & 596 &
+0.5755034 & True \\
+7 & In a class in high school or college & -2.065934 & 364 & 706 &
+0.5155807 & False \\
+55 & In a class in high school or college & -1.626566 & 399 & 611 &
+0.6530278 & True \\
+71 & In a class in high school or college & -2.112121 & 330 & 666 &
+0.4954955 & True \\
+62 & In a class in high school or college & -2.477444 & 266 & 640 &
+0.4156250 & False \\
+8 & In a class in high school or college & -1.440980 & 449 & 661 &
+0.6792738 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0562}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.4157}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1910}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0449}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0674}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1348}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0899}}@{}}
+\caption{Top 10 Least Endorsed Misconceptions (Class
+Source)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+total
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+prop\_source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+Myth
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_endorsement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+total
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+prop\_source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ItemKey
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+34 & In a class in high school or college & -2.3349917 & 603 & 722 &
+0.8351801 & False \\
+28 & In a class in high school or college & -1.8146453 & 437 & 684 &
+0.6388889 & False \\
+7 & In a class in high school or college & -2.0659341 & 364 & 706 &
+0.5155807 & False \\
+62 & In a class in high school or college & -2.4774436 & 266 & 640 &
+0.4156250 & False \\
+8 & In a class in high school or college & -1.4409800 & 449 & 661 &
+0.6792738 & False \\
+11 & In a class in high school or college & -1.5564103 & 390 & 677 &
+0.5760709 & False \\
+9 & In a class in high school or college & -1.8832685 & 257 & 665 &
+0.3864662 & False \\
+20 & In a class in high school or college & -0.9904762 & 420 & 620 &
+0.6774194 & False \\
+59 & In a class in high school or college & -0.9400000 & 300 & 515 &
+0.5825243 & False \\
+16 & In a class in high school or college & -1.2080537 & 298 & 674 &
+0.4421365 & False \\
+\end{longtable}
+
+\begin{longtable}[]{@{}rlrrrrl@{}}
+\caption{Top 10 Least Endorsed Items (Elsewhere Source)}\tabularnewline
+\toprule\noalign{}
+Myth & Source & mean\_endorsement & n & total & prop\_source &
+ItemKey \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Myth & Source & mean\_endorsement & n & total & prop\_source &
+ItemKey \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+19 & Elsewhere & -1.649203 & 439 & 622 & 0.7057878 & False \\
+62 & Elsewhere & -2.091205 & 307 & 640 & 0.4796875 & False \\
+45 & Elsewhere & -1.874652 & 359 & 708 & 0.5070621 & True \\
+9 & Elsewhere & -1.769231 & 325 & 665 & 0.4887218 & False \\
+56 & Elsewhere & -1.480226 & 354 & 657 & 0.5388128 & True \\
+18 & Elsewhere & -2.029630 & 270 & 694 & 0.3890490 & True \\
+71 & Elsewhere & -1.718213 & 291 & 666 & 0.4369369 & True \\
+53 & Elsewhere & -1.295019 & 261 & 499 & 0.5230461 & False \\
+7 & Elsewhere & -1.593525 & 278 & 706 & 0.3937677 & False \\
+66 & Elsewhere & -1.251938 & 258 & 645 & 0.4000000 & True \\
+\end{longtable}
+
+\begin{longtable}[]{@{}rlrrrrl@{}}
+\caption{Top 10 Least Endorsed Misconceptions (Elsewhere
+Source)}\tabularnewline
+\toprule\noalign{}
+Myth & Source & mean\_endorsement & n & total & prop\_source &
+ItemKey \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Myth & Source & mean\_endorsement & n & total & prop\_source &
+ItemKey \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+19 & Elsewhere & -1.6492027 & 439 & 622 & 0.7057878 & False \\
+62 & Elsewhere & -2.0912052 & 307 & 640 & 0.4796875 & False \\
+9 & Elsewhere & -1.7692308 & 325 & 665 & 0.4887218 & False \\
+53 & Elsewhere & -1.2950192 & 261 & 499 & 0.5230461 & False \\
+7 & Elsewhere & -1.5935252 & 278 & 706 & 0.3937677 & False \\
+67 & Elsewhere & -1.0000000 & 136 & 333 & 0.4084084 & False \\
+16 & Elsewhere & -0.7794118 & 340 & 674 & 0.5044510 & False \\
+34 & Elsewhere & -1.6391753 & 97 & 722 & 0.1343490 & False \\
+29 & Elsewhere & -0.6200000 & 200 & 572 & 0.3496503 & False \\
+59 & Elsewhere & -1.1458333 & 96 & 515 & 0.1864078 & False \\
+\end{longtable}
+
+\subsection{Does accuracy vary by source (large dataset, undigestable
+as-is)}\label{does-accuracy-vary-by-source-large-dataset-undigestable-as-is}
+
+\begin{verbatim}
+## # A tibble: 8 x 4
+##    Myth source                                          N AccuracyRate
+##   <int> <chr>                                       <int>        <dbl>
+## 1    15 Elsewhere                                     167       0.0778
+## 2    15 I have never heard or read about this topic    31       0.0645
+## 3    15 In a class in high school or college          552       0.0978
+## 4    15 <NA>                                            6       0     
+## 5    45 Elsewhere                                     359       0.944 
+## 6    45 I have never heard or read about this topic    59       0.881 
+## 7    45 In a class in high school or college          290       0.966 
+## 8    45 <NA>                                            9       1
+\end{verbatim}
+
+\subsection{Overall accuracy by source (with barplot and
+regression)}\label{overall-accuracy-by-source-with-barplot-and-regression}
+
+\begin{verbatim}
+## # A tibble: 3 x 3
+##   source                                          N MeanAccuracy
+##   <chr>                                       <int>        <dbl>
+## 1 Elsewhere                                   15316        0.499
+## 2 I have never heard or read about this topic  5560        0.520
+## 3 In a class in high school or college        19450        0.567
+\end{verbatim}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Myths_Analysis_Base2-WORKING-9-5_files/figure-latex/overall accuracy by source-1.pdf}}
+
+\begin{verbatim}
+## 
+## Call:
+## glm(formula = accuracy ~ source, family = "binomial", data = long_df)
+## 
+## Coefficients:
+##                                                    Estimate Std. Error z value
+## (Intercept)                                       -0.005484   0.016161  -0.339
+## sourceI have never heard or read about this topic  0.085383   0.031333   2.725
+## sourceIn a class in high school or college         0.273400   0.021692  12.604
+##                                                   Pr(>|z|)    
+## (Intercept)                                        0.73433    
+## sourceI have never heard or read about this topic  0.00643 ** 
+## sourceIn a class in high school or college         < 2e-16 ***
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 
+## (Dispersion parameter for binomial family taken to be 1)
+## 
+##     Null deviance: 55713  on 40325  degrees of freedom
+## Residual deviance: 55549  on 40323  degrees of freedom
+##   (575 observations deleted due to missingness)
+## AIC: 55555
+## 
+## Number of Fisher Scoring iterations: 3
+\end{verbatim}
+
+\section{Psych Majors: Count and Average Psych
+Courses}\label{psych-majors-count-and-average-psych-courses}
+
+\begin{verbatim}
+## [1] 308
+\end{verbatim}
+
+\begin{verbatim}
+## # A tibble: 1 x 1
+##   Avg_Psych_Courses
+##               <dbl>
+## 1              4.64
+\end{verbatim}
+
+\begin{verbatim}
+## # A tibble: 10 x 3
+##    Major                        N Avg_Psych_Courses
+##    <chr>                    <int>             <dbl>
+##  1 Psychology                 308              4.64
+##  2 Neuroscience                12              3.83
+##  3 Music                        3              3.33
+##  4 History                      7              3   
+##  5 Social Work                 21              2.86
+##  6 Theatre                      6              2.2 
+##  7 Sociology                    9              2.11
+##  8 Communication               13              2.08
+##  9 Economics                   10              2   
+## 10 Mathematics & Statistics    11              1.91
+\end{verbatim}
+
+\begin{verbatim}
+## Warning: Missing values detected. NAs dropped.
+\end{verbatim}
+
+\subsection{Welch t-test: Endorsement by Psychology Major
+Status}\label{welch-t-test-endorsement-by-psychology-major-status}
+
+\begin{verbatim}
+Welch Two Sample t-test
+\end{verbatim}
+
+data: mean\_endorsement by Is.Psych.Major t = 4.2116, df = 644.62,
+p-value = 2.897e-05 alternative hypothesis: true difference in means
+between group FALSE and group TRUE is not equal to 0 95 percent
+confidence interval: 0.09353595 0.25695005 sample estimates: mean in
+group FALSE mean in group TRUE -0.1526208 -0.3278638
+
+\subsubsection{Cohen's d}\label{cohens-d}
+
+\subsection{Cohen's d \textbar{} 95\% CI}\label{cohens-d-95-ci}
+
+0.29 \textbar{} {[}0.15, 0.43{]}
+
+\begin{itemize}
+\tightlist
+\item
+  Estimated using pooled SD. \#\#\# Descriptive Statistics
+\end{itemize}
+
+\begin{longtable}[]{@{}lrrr@{}}
+\caption{Table X. Misconception Endorsement by Psychology Major
+Status}\tabularnewline
+\toprule\noalign{}
+Is.Psych.Major & Mean & SD & N \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Is.Psych.Major & Mean & SD & N \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FALSE & -0.15 & 0.61 & 596 \\
+TRUE & -0.33 & 0.58 & 308 \\
+NA & 0.87 & 1.59 & 2 \\
+\end{longtable}
+
+\section{July 16 additions}\label{july-16-additions}
+
+\subsubsection{Table addition}\label{table-addition}
+
+\begin{verbatim}
+## Warning in kable_styling(., full_width = FALSE): Please specify format in
+## kable. kableExtra can customize either HTML or LaTeX outputs. See
+## https://haozhu233.github.io/kableExtra/ for details.
+\end{verbatim}
+
+\begin{longtable}[]{@{}rrrrr@{}}
+\caption{Table X Myth-Level Summary: Mean Accuracy (SD), Percent IDK,
+and Percent Reporting Class as Source}\tabularnewline
+\toprule\noalign{}
+Myth & M Accuracy & SD Accuracy & \% IDK & \% In Class \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Myth & M Accuracy & SD Accuracy & \% IDK & \% In Class \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 0.05 & 0.23 & 13.4 & 50.3 \\
+2 & 0.05 & 0.23 & 19.8 & 40.9 \\
+3 & 0.08 & 0.27 & 17.8 & 48.7 \\
+4 & 0.17 & 0.38 & 22.1 & 56.9 \\
+5 & 0.19 & 0.39 & 66.3 & 15.2 \\
+6 & 0.33 & 0.47 & 40.8 & 19.0 \\
+7 & 0.77 & 0.42 & 9.6 & 48.0 \\
+8 & 0.60 & 0.49 & 16.1 & 59.4 \\
+9 & 0.75 & 0.43 & 14.9 & 35.4 \\
+10 & 0.34 & 0.47 & 39.5 & 26.0 \\
+11 & 0.60 & 0.49 & 14.2 & 51.0 \\
+12 & 0.22 & 0.42 & 22.9 & 25.7 \\
+13 & 0.10 & 0.30 & 12.2 & 41.2 \\
+14 & 0.36 & 0.48 & 19.2 & 51.1 \\
+15 & 0.09 & 0.28 & 5.0 & 70.9 \\
+16 & 0.58 & 0.49 & 14.6 & 39.0 \\
+17 & 0.31 & 0.46 & 16.8 & 50.6 \\
+18 & 0.81 & 0.39 & 11.8 & 45.8 \\
+19 & 0.65 & 0.48 & 20.9 & 15.1 \\
+20 & 0.52 & 0.50 & 21.6 & 58.0 \\
+21 & 0.37 & 0.48 & 19.2 & 31.5 \\
+22 & 0.15 & 0.35 & 34.4 & 23.1 \\
+23 & 0.16 & 0.37 & 33.8 & 30.6 \\
+24 & 0.28 & 0.45 & 55.6 & 18.0 \\
+25 & 0.10 & 0.31 & 24.7 & 46.7 \\
+26 & 0.31 & 0.46 & 33.2 & 38.5 \\
+27 & 0.39 & 0.49 & 19.1 & 44.6 \\
+28 & 0.60 & 0.49 & 12.8 & 57.0 \\
+29 & 0.42 & 0.49 & 27.0 & 43.9 \\
+30 & 0.29 & 0.46 & 17.6 & 62.7 \\
+31 & 0.25 & 0.43 & 22.2 & 22.6 \\
+32 & 0.37 & 0.48 & 34.6 & 36.8 \\
+33 & 0.25 & 0.43 & 14.3 & 52.2 \\
+34 & 0.86 & 0.35 & 8.7 & 77.7 \\
+35 & 0.32 & 0.47 & 32.6 & 32.4 \\
+36 & 0.33 & 0.47 & 47.3 & 27.5 \\
+37 & 0.39 & 0.49 & 37.3 & 13.3 \\
+38 & 0.58 & 0.49 & 23.3 & 42.4 \\
+39 & 0.21 & 0.41 & 22.3 & 28.7 \\
+40 & 0.34 & 0.47 & 38.0 & 21.3 \\
+41 & 0.12 & 0.32 & 25.6 & 46.1 \\
+42 & 0.37 & 0.48 & 34.9 & 16.3 \\
+43 & 0.33 & 0.47 & 41.1 & 34.1 \\
+44 & 0.10 & 0.30 & 22.1 & 43.1 \\
+45 & 0.85 & 0.35 & 9.9 & 37.3 \\
+46 & 0.50 & 0.50 & 14.7 & 30.4 \\
+47 & 0.45 & 0.50 & 21.4 & 31.1 \\
+48 & 0.21 & 0.41 & 11.4 & 33.4 \\
+49 & 0.08 & 0.28 & 34.0 & 12.6 \\
+50 & 0.16 & 0.36 & 30.7 & 25.7 \\
+51 & 0.25 & 0.44 & 37.7 & 13.4 \\
+52 & 0.15 & 0.35 & 43.3 & 21.6 \\
+53 & 0.45 & 0.50 & 36.1 & 18.6 \\
+54 & 0.75 & 0.43 & 20.9 & 62.5 \\
+55 & 0.68 & 0.47 & 22.1 & 54.4 \\
+56 & 0.72 & 0.45 & 15.8 & 32.5 \\
+57 & 0.38 & 0.49 & 36.4 & 54.3 \\
+58 & 0.74 & 0.44 & 15.1 & 51.9 \\
+59 & 0.51 & 0.50 & 34.2 & 42.4 \\
+60 & 0.66 & 0.47 & 23.6 & 45.6 \\
+61 & 0.46 & 0.50 & 10.4 & 73.8 \\
+62 & 0.76 & 0.43 & 17.3 & 35.8 \\
+64 & 0.22 & 0.41 & 51.0 & 17.7 \\
+66 & 0.70 & 0.46 & 16.7 & 46.8 \\
+67 & 0.34 & 0.48 & 57.3 & 16.0 \\
+68 & 0.24 & 0.43 & 44.3 & 8.1 \\
+69 & 0.59 & 0.49 & 17.6 & 59.6 \\
+71 & 0.79 & 0.41 & 16.4 & 42.0 \\
+72 & 0.32 & 0.47 & 22.0 & 43.5 \\
+\end{longtable}
+
+\section{Trying new mean}\label{trying-new-mean}
+
+\begin{verbatim}
+## Warning in kable_styling(., full_width = FALSE): Please specify format in
+## kable. kableExtra can customize either HTML or LaTeX outputs. See
+## https://haozhu233.github.io/kableExtra/ for details.
+\end{verbatim}
+
+\begin{longtable}[]{@{}rrrrr@{}}
+\caption{Table X Myth-Level Summary: Mean Response Score (SD), Percent
+IDK, and Percent Reporting Class as Source}\tabularnewline
+\toprule\noalign{}
+Myth & M Score & SD Score & \% IDK & \% In Class \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Myth & M Score & SD Score & \% IDK & \% In Class \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 1.59 & 1.28 & 13.4 & 50.3 \\
+2 & 1.34 & 1.21 & 19.8 & 40.9 \\
+3 & 1.18 & 1.29 & 17.8 & 48.7 \\
+4 & 0.83 & 1.66 & 22.1 & 56.9 \\
+5 & -0.16 & 1.12 & 66.3 & 15.2 \\
+6 & -0.19 & 1.31 & 40.8 & 19.0 \\
+7 & -1.59 & 1.58 & 9.6 & 48.0 \\
+8 & -0.93 & 1.74 & 16.1 & 59.4 \\
+9 & -1.52 & 1.47 & 14.9 & 35.4 \\
+10 & -0.27 & 1.36 & 39.5 & 26.0 \\
+11 & -0.87 & 1.75 & 14.2 & 51.0 \\
+12 & 0.55 & 1.52 & 22.9 & 25.7 \\
+13 & 1.46 & 1.42 & 12.2 & 41.2 \\
+14 & 0.04 & 1.63 & 19.2 & 51.1 \\
+15 & 1.87 & 1.46 & 5.0 & 70.9 \\
+16 & -0.77 & 1.74 & 14.6 & 39.0 \\
+17 & 0.29 & 1.59 & 16.8 & 50.6 \\
+18 & -1.59 & 1.26 & 11.8 & 45.8 \\
+19 & -1.28 & 1.61 & 20.9 & 15.1 \\
+20 & -0.68 & 1.85 & 21.6 & 58.0 \\
+21 & 0.22 & 1.66 & 19.2 & 31.5 \\
+22 & 0.56 & 1.31 & 34.4 & 23.1 \\
+23 & 0.59 & 1.40 & 33.8 & 30.6 \\
+24 & -0.25 & 1.09 & 55.6 & 18.0 \\
+25 & 0.89 & 1.25 & 24.7 & 46.7 \\
+26 & 0.18 & 1.56 & 33.2 & 38.5 \\
+27 & -0.08 & 1.66 & 19.1 & 44.6 \\
+28 & -0.90 & 1.95 & 12.8 & 57.0 \\
+29 & -0.46 & 1.81 & 27.0 & 43.9 \\
+30 & 0.35 & 1.79 & 17.6 & 62.7 \\
+31 & 0.41 & 1.43 & 22.2 & 22.6 \\
+32 & -0.18 & 1.39 & 34.6 & 36.8 \\
+33 & 0.73 & 1.81 & 14.3 & 52.2 \\
+34 & -2.02 & 1.31 & 8.7 & 77.7 \\
+35 & 0.06 & 1.47 & 32.6 & 32.4 \\
+36 & -0.17 & 1.27 & 47.3 & 27.5 \\
+37 & -0.49 & 1.54 & 37.3 & 13.3 \\
+38 & -0.77 & 1.49 & 23.3 & 42.4 \\
+39 & 0.72 & 1.67 & 22.3 & 28.7 \\
+40 & -0.26 & 1.46 & 38.0 & 21.3 \\
+41 & 1.03 & 1.51 & 25.6 & 46.1 \\
+42 & -0.30 & 1.45 & 34.9 & 16.3 \\
+43 & -0.27 & 1.53 & 41.1 & 34.1 \\
+44 & 0.97 & 1.25 & 22.1 & 43.1 \\
+45 & -1.80 & 1.25 & 9.9 & 37.3 \\
+46 & -0.33 & 1.64 & 14.7 & 30.4 \\
+47 & -0.20 & 1.53 & 21.4 & 31.1 \\
+48 & 0.87 & 1.57 & 11.4 & 33.4 \\
+49 & 1.00 & 1.36 & 34.0 & 12.6 \\
+50 & 0.57 & 1.24 & 30.7 & 25.7 \\
+51 & 0.15 & 1.46 & 37.7 & 13.4 \\
+52 & 0.37 & 1.15 & 43.3 & 21.6 \\
+53 & -0.63 & 1.51 & 36.1 & 18.6 \\
+54 & -1.29 & 1.20 & 20.9 & 62.5 \\
+55 & -1.08 & 1.34 & 22.1 & 54.4 \\
+56 & -1.18 & 1.35 & 15.8 & 32.5 \\
+57 & -0.19 & 1.58 & 36.4 & 54.3 \\
+58 & -1.38 & 1.59 & 15.1 & 51.9 \\
+59 & -0.65 & 1.30 & 34.2 & 42.4 \\
+60 & -1.14 & 1.46 & 23.6 & 45.6 \\
+61 & -0.22 & 2.06 & 10.4 & 73.8 \\
+62 & -1.83 & 1.46 & 17.3 & 35.8 \\
+64 & 0.03 & 1.17 & 51.0 & 17.7 \\
+66 & -1.17 & 1.52 & 16.7 & 46.8 \\
+67 & -0.42 & 1.07 & 57.3 & 16.0 \\
+68 & 0.13 & 1.30 & 44.3 & 8.1 \\
+69 & -0.72 & 1.77 & 17.6 & 59.6 \\
+71 & -1.52 & 1.26 & 16.4 & 42.0 \\
+72 & 0.23 & 1.62 & 22.0 & 43.5 \\
+\end{longtable}
+
+\section{July 23 additions}\label{july-23-additions}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3780}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0488}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1463}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2195}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2073}}@{}}
+\caption{Table 1. Descriptive characteristics of participants at each
+institution.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Institution
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+N
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+GPA M (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gender (M/F/NB/O)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Race (W/B/A/M/O)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Institution
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+N
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+GPA M (SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gender (M/F/NB/O)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Race (W/B/A/M/O)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Bridgewater State University & 120 & 3.16 (0.68) & 0/0/0/0 &
+0/0/0/0/0 \\
+California Baptist University & 91 & 3.52 (0.38) & 0/0/0/0 &
+0/0/0/0/0 \\
+Carthage College & 28 & 3.76 (0.28) & 0/0/0/0 & 0/0/0/0/0 \\
+Creighton University & 99 & 3.49 (0.44) & 0/0/0/0 & 0/0/0/0/0 \\
+University of Michigan & 154 & 3.68 (0.33) & 0/0/0/0 & 0/0/0/0/0 \\
+University of Minnesota Duluth & 17 & 3.69 (0.32) & 0/0/0/0 &
+0/0/0/0/0 \\
+University of South Florida & 175 & 3.57 (0.54) & 0/0/0/0 & 0/0/0/0/0 \\
+Western Kentucky University & 222 & 3.38 (0.56) & 0/0/0/0 & 0/0/0/0/0 \\
+All Institutions & 906 & 3.48 (0.53) & 0/0/0/0 & 0/0/0/0/0 \\
+\end{longtable}
+
+\section{Sept 5 additions}\label{sept-5-additions}
+
+\begingroup\fontsize{11}{13}\selectfont
+
+\begin{longtable}[t]{llllllll}
+\caption{\label{tab:Table 3 redesign}Mean endorsement scores (SDs) by myth, psychology major status, and psychology course exposure, ordered by overall mean endorsement.}\\
+\toprule
+Myth & Title & Total & Psych Majors & Non-Psych Majors & No Exposure & Some Exposure & High Exposure\\
+\midrule
+15 & Learning styles & 1.87 (1.46) & 1.81 (1.56) & 1.90 (1.40) & 2.06 (1.21) & 1.88 (1.39) & 1.82 (1.57)\\
+1 & Subliminal messages & 1.59 (1.28) & 1.66 (1.32) & 1.56 (1.26) & 1.53 (1.25) & 1.50 (1.26) & 1.70 (1.31)\\
+13 & Mother-infant bond & 1.46 (1.42) & 1.52 (1.44) & 1.42 (1.41) & 1.62 (1.15) & 1.30 (1.44) & 1.59 (1.43)\\
+2 & Crack babies & 1.34 (1.21) & 1.31 (1.24) & 1.36 (1.20) & 1.49 (1.24) & 1.40 (1.15) & 1.25 (1.27)\\
+3 & Stick with answer & 1.18 (1.29) & 1.12 (1.29) & 1.21 (1.29) & 1.03 (1.34) & 1.26 (1.23) & 1.11 (1.34)\\
+\addlinespace
+41 & IQ tests biased & 1.03 (1.51) & 1.37 (1.37) & 0.84 (1.55) & 0.41 (1.23) & 0.87 (1.58) & 1.32 (1.42)\\
+49 & AI diagnoses are accurate & 1.00 (1.36) & 1.10 (1.33) & 0.95 (1.38) & 0.99 (1.56) & 0.91 (1.33) & 1.11 (1.35)\\
+44 & Psychological problems and self-esteem & 0.97 (1.25) & 0.87 (1.31) & 1.03 (1.21) & 1.19 (1.20) & 0.98 (1.20) & 0.92 (1.30)\\
+25 & Psychotherapy & 0.89 (1.25) & 0.87 (1.38) & 0.91 (1.17) & 1.23 (1.02) & 0.85 (1.14) & 0.88 (1.39)\\
+48 & Men and women communication & 0.87 (1.57) & 0.71 (1.56) & 0.96 (1.56) & 1.23 (1.54) & 0.85 (1.61) & 0.81 (1.52)\\
+\addlinespace
+4 & Four tastes & 0.83 (1.66) & 0.88 (1.56) & 0.80 (1.72) & 1.13 (1.50) & 0.80 (1.67) & 0.80 (1.68)\\
+33 & Learn reward & 0.73 (1.81) & 0.72 (1.87) & 0.75 (1.77) & 1.44 (1.43) & 0.77 (1.72) & 0.56 (1.93)\\
+39 & Sleepwalker & 0.72 (1.67) & 0.77 (1.64) & 0.69 (1.69) & 0.85 (1.71) & 0.55 (1.72) & 0.87 (1.59)\\
+23 & Suicide elderly & 0.59 (1.40) & 0.60 (1.43) & 0.58 (1.39) & 0.65 (1.25) & 0.60 (1.40) & 0.57 (1.44)\\
+50 & Midlife crisis is common & 0.57 (1.24) & 0.63 (1.25) & 0.54 (1.23) & 0.91 (1.09) & 0.51 (1.21) & 0.58 (1.29)\\
+\addlinespace
+22 & Psychological profiling & 0.56 (1.31) & 0.56 (1.35) & 0.55 (1.29) & 0.77 (1.35) & 0.60 (1.27) & 0.47 (1.35)\\
+12 & Sugar & 0.55 (1.52) & 0.53 (1.57) & 0.56 (1.50) & 1.07 (1.15) & 0.56 (1.54) & 0.44 (1.54)\\
+31 & Lonely elderly & 0.41 (1.43) & 0.39 (1.40) & 0.42 (1.45) & 0.75 (1.54) & 0.42 (1.37) & 0.33 (1.47)\\
+52 & Prediction of future violence & 0.37 (1.15) & 0.21 (1.15) & 0.46 (1.14) & 0.51 (1.11) & 0.48 (1.09) & 0.22 (1.20)\\
+30 & Left/right brain & 0.35 (1.79) & 0.15 (1.82) & 0.47 (1.77) & 0.26 (1.88) & 0.60 (1.70) & 0.11 (1.84)\\
+\addlinespace
+17 & Personality categories & 0.29 (1.59) & 0.35 (1.63) & 0.25 (1.58) & 0.52 (1.34) & 0.23 (1.57) & 0.30 (1.67)\\
+72 & Children languages learning & 0.23 (1.62) & 0.24 (1.65) & 0.22 (1.61) & 0.52 (1.57) & 0.30 (1.56) & 0.09 (1.69)\\
+21 & Suicide talk & 0.22 (1.66) & 0.29 (1.73) & 0.17 (1.63) & 0.24 (1.59) & 0.19 (1.58) & 0.25 (1.76)\\
+26 & Electroconvulsive shock is OK & 0.18 (1.56) & 0.10 (1.67) & 0.23 (1.50) & 0.17 (1.32) & 0.30 (1.49) & 0.06 (1.67)\\
+51 & Terrorists are mentally ill & 0.15 (1.46) & 0.12 (1.49) & 0.16 (1.45) & 0.19 (1.48) & 0.19 (1.45) & 0.09 (1.47)\\
+\addlinespace
+68 & Jet lag equal & 0.13 (1.30) & 0.04 (1.28) & 0.18 (1.31) & 0.31 (1.31) & 0.17 (1.29) & 0.05 (1.31)\\
+35 & Baby stimulation & 0.06 (1.47) & -0.01 (1.41) & 0.10 (1.50) & -0.03 (1.75) & 0.09 (1.42) & 0.05 (1.47)\\
+14 & Mother food & 0.04 (1.63) & -0.03 (1.69) & 0.08 (1.60) & 0.43 (1.53) & 0.10 (1.63) & -0.11 (1.64)\\
+64 & Creative people and disorders & 0.03 (1.17) & 0.01 (1.25) & 0.04 (1.13) & -0.15 (1.27) & 0.10 (1.11) & -0.01 (1.21)\\
+27 & Opposites attract & -0.08 (1.66) & -0.28 (1.71) & 0.04 (1.63) & 0.74 (1.27) & -0.01 (1.60) & -0.31 (1.74)\\
+\addlinespace
+5 & Extrasensory perception & -0.16 (1.12) & -0.24 (1.15) & -0.11 (1.10) & 0.00 (1.12) & -0.17 (1.06) & -0.17 (1.18)\\
+36 & Boy-girl differences & -0.17 (1.27) & -0.12 (1.27) & -0.20 (1.27) & -0.35 (1.44) & -0.21 (1.22) & -0.10 (1.28)\\
+32 & Child memory & -0.18 (1.39) & -0.19 (1.41) & -0.17 (1.38) & 0.01 (1.49) & -0.20 (1.34) & -0.20 (1.43)\\
+6 & Learn while sleeping & -0.19 (1.31) & -0.21 (1.32) & -0.17 (1.30) & 0.03 (1.27) & -0.19 (1.29) & -0.23 (1.33)\\
+57 & Adult human brains and new neurons & -0.19 (1.58) & -0.19 (1.56) & -0.20 (1.59) & -0.42 (1.41) & -0.17 (1.56) & -0.17 (1.63)\\
+\addlinespace
+47 & Abused function normally & -0.20 (1.53) & -0.29 (1.55) & -0.15 (1.52) & 0.06 (1.57) & -0.08 (1.52) & -0.38 (1.52)\\
+61 & Negative reinforcement & -0.22 (2.06) & -0.51 (2.17) & -0.07 (1.99) & 1.00 (1.38) & -0.14 (2.03) & -0.55 (2.12)\\
+24 & Insanity defense & -0.25 (1.09) & -0.30 (1.17) & -0.22 (1.03) & -0.35 (0.95) & -0.24 (1.04) & -0.24 (1.16)\\
+40 & Hypnosis crime & -0.26 (1.46) & -0.41 (1.49) & -0.17 (1.44) & 0.17 (1.34) & -0.23 (1.42) & -0.38 (1.51)\\
+10 & Hypnosis & -0.27 (1.36) & -0.39 (1.40) & -0.20 (1.33) & 0.13 (1.25) & -0.20 (1.29) & -0.43 (1.43)\\
+\addlinespace
+43 & Eyes give off light & -0.27 (1.53) & -0.24 (1.48) & -0.29 (1.56) & -0.09 (1.54) & -0.30 (1.57) & -0.27 (1.49)\\
+42 & Handwriting shows personality & -0.30 (1.45) & -0.41 (1.47) & -0.24 (1.44) & 0.19 (1.34) & -0.28 (1.47) & -0.42 (1.44)\\
+46 & Happiness and external circumstances & -0.33 (1.64) & -0.39 (1.63) & -0.29 (1.65) & 0.36 (1.71) & -0.34 (1.65) & -0.44 (1.60)\\
+67 & Photographic memory & -0.42 (1.07) & -0.48 (1.08) & -0.39 (1.06) & -0.37 (1.13) & -0.40 (1.07) & -0.46 (1.06)\\
+29 & Brain capacity & -0.46 (1.81) & -0.54 (1.84) & -0.42 (1.79) & -0.85 (1.75) & -0.27 (1.78) & -0.60 (1.84)\\
+\addlinespace
+37 & Full moon & -0.49 (1.54) & -0.66 (1.51) & -0.38 (1.54) & -0.62 (1.50) & -0.45 (1.58) & -0.50 (1.50)\\
+53 & Sexual orientation and choices & -0.63 (1.51) & -0.79 (1.47) & -0.54 (1.53) & 0.06 (1.63) & -0.53 (1.49) & -0.86 (1.47)\\
+59 & Schizophrenia and twins & -0.65 (1.30) & -0.77 (1.40) & -0.59 (1.24) & -0.62 (1.09) & -0.59 (1.25) & -0.72 (1.39)\\
+20 & Schizophrenia split personality & -0.68 (1.85) & -1.21 (1.85) & -0.39 (1.79) & 0.22 (1.65) & -0.39 (1.77) & -1.18 (1.85)\\
+69 & Reading Once & -0.72 (1.77) & -0.69 (1.77) & -0.74 (1.77) & -0.66 (1.75) & -0.68 (1.77) & -0.79 (1.78)\\
+\addlinespace
+16 & Polygraph & -0.77 (1.74) & -0.92 (1.80) & -0.69 (1.70) & -0.22 (1.59) & -0.72 (1.73) & -0.94 (1.75)\\
+38 & Mental disorder violence & -0.77 (1.49) & -1.03 (1.52) & -0.63 (1.45) & -0.28 (1.56) & -0.57 (1.41) & -1.10 (1.49)\\
+11 & Eyewitness & -0.87 (1.75) & -1.19 (1.79) & -0.70 (1.71) & -0.12 (1.56) & -0.74 (1.67) & -1.17 (1.82)\\
+28 & Safety in numbers & -0.90 (1.95) & -1.38 (1.88) & -0.62 (1.94) & 0.30 (1.66) & -0.69 (1.94) & -1.35 (1.89)\\
+8 & Human memory & -0.93 (1.74) & -1.07 (1.71) & -0.85 (1.76) & -0.13 (1.74) & -0.92 (1.72) & -1.11 (1.72)\\
+\addlinespace
+55 & Exposure is effective & -1.08 (1.34) & -1.55 (1.25) & -0.82 (1.32) & -0.74 (1.43) & -0.83 (1.29) & -1.41 (1.29)\\
+60 & Crowd behavior & -1.14 (1.46) & -1.09 (1.52) & -1.17 (1.42) & -0.86 (1.40) & -1.19 (1.40) & -1.14 (1.53)\\
+66 & People dream & -1.17 (1.52) & -1.12 (1.54) & -1.20 (1.51) & -0.96 (1.51) & -1.29 (1.51) & -1.08 (1.52)\\
+56 & Autism spectrum disorder & -1.18 (1.35) & -1.22 (1.38) & -1.16 (1.34) & -0.93 (1.58) & -1.12 (1.32) & -1.30 (1.34)\\
+19 & Astrologers & -1.28 (1.61) & -1.24 (1.55) & -1.31 (1.64) & -1.19 (1.59) & -1.26 (1.68) & -1.33 (1.52)\\
+\addlinespace
+54 & Teenagers’ dangerous behavior & -1.29 (1.20) & -1.47 (1.17) & -1.20 (1.21) & -0.99 (1.18) & -1.21 (1.16) & -1.44 (1.24)\\
+58 & Implant false memories & -1.38 (1.59) & -1.50 (1.69) & -1.32 (1.53) & -1.25 (1.42) & -1.31 (1.50) & -1.48 (1.72)\\
+9 & Remember abuse & -1.52 (1.47) & -1.48 (1.45) & -1.54 (1.48) & -1.31 (1.65) & -1.52 (1.43) & -1.57 (1.47)\\
+71 & Mother’s voice & -1.52 (1.26) & -1.67 (1.15) & -1.43 (1.31) & -1.49 (1.23) & -1.31 (1.36) & -1.75 (1.11)\\
+7 & Mental illness cause & -1.59 (1.58) & -1.86 (1.46) & -1.44 (1.62) & -0.54 (1.89) & -1.43 (1.57) & -1.98 (1.39)\\
+\addlinespace
+18 & Parenting personalities & -1.59 (1.26) & -1.65 (1.18) & -1.56 (1.31) & -1.81 (1.17) & -1.45 (1.33) & -1.70 (1.19)\\
+45 & Innocents confess to crimes & -1.80 (1.25) & -2.00 (1.17) & -1.69 (1.28) & -1.48 (1.26) & -1.69 (1.28) & -1.98 (1.20)\\
+62 & Vaccines and autism & -1.83 (1.46) & -2.06 (1.40) & -1.70 (1.48) & -1.16 (1.41) & -1.71 (1.45) & -2.08 (1.43)\\
+34 & Cramming & -2.02 (1.31) & -2.16 (1.26) & -1.94 (1.34) & -1.56 (1.40) & -1.93 (1.36) & -2.20 (1.22)\\
+Overall & Average across all non-filler items & -0.18 (1.73) & -0.26 (1.78) & -0.14 (1.71) & 0.07 (1.67) & -0.14 (1.69) & -0.28 (1.79)\\
+\bottomrule
+\end{longtable}
+\endgroup{}
+
+New Table 3 9/26 \begingroup\fontsize{10}{12}\selectfont
+
+\begin{longtabu} to \linewidth {>{\centering}X>{\raggedright}X>{\centering}X>{\centering}X>{\centering}X>{\centering}X>{\centering}X>{\centering}X>{\centering}X}
+\toprule
+Item & Title & APA pillar & Total & Majors & Non-majors & No exp. & Some exp. & High exp.\\
+\midrule
+15 & Learning styles & Cognitive & 1.87 (1.46) & 1.81 (1.56) & 1.90 (1.40) & 2.06 (1.21) & 1.88 (1.39) & 1.82 (1.57)\\
+1 & Subliminal messages & Cognitive & 1.59 (1.28) & 1.66 (1.32) & 1.56 (1.26) & 1.53 (1.25) & 1.50 (1.26) & 1.70 (1.31)\\
+13 & Mother-infant bond & Developmental & 1.46 (1.42) & 1.52 (1.44) & 1.42 (1.41) & 1.62 (1.15) & 1.30 (1.44) & 1.59 (1.43)\\
+2 & Crack babies & Developmental & 1.34 (1.21) & 1.31 (1.24) & 1.36 (1.20) & 1.49 (1.24) & 1.40 (1.15) & 1.25 (1.27)\\
+3 & Stick with answer & Cognitive & 1.18 (1.29) & 1.12 (1.29) & 1.21 (1.29) & 1.03 (1.34) & 1.26 (1.23) & 1.11 (1.34)\\
+\addlinespace
+41 & IQ tests biased & Cognitive & 1.03 (1.51) & 1.37 (1.37) & 0.84 (1.55) & 0.41 (1.23) & 0.87 (1.58) & 1.32 (1.42)\\
+49 & AI diagnoses are accurate & Mental and Physical Health & 1.00 (1.36) & 1.10 (1.33) & 0.95 (1.38) & 0.99 (1.56) & 0.91 (1.33) & 1.11 (1.35)\\
+44 & Psychological problems and self-esteem & Mental and Physical Health & 0.97 (1.25) & 0.87 (1.31) & 1.03 (1.21) & 1.19 (1.20) & 0.98 (1.20) & 0.92 (1.30)\\
+25 & Psychotherapy & Mental and Physical Health & 0.89 (1.25) & 0.87 (1.38) & 0.91 (1.17) & 1.23 (1.02) & 0.85 (1.14) & 0.88 (1.39)\\
+48 & Men and women communication & Biological & 0.87 (1.57) & 0.71 (1.56) & 0.96 (1.56) & 1.23 (1.54) & 0.85 (1.61) & 0.81 (1.52)\\
+\addlinespace
+4 & Four tastes & Biological & 0.83 (1.66) & 0.88 (1.56) & 0.80 (1.72) & 1.13 (1.50) & 0.80 (1.67) & 0.80 (1.68)\\
+33 & Learn reward & Cognitive & 0.73 (1.81) & 0.72 (1.87) & 0.75 (1.77) & 1.44 (1.43) & 0.77 (1.72) & 0.56 (1.93)\\
+39 & Sleepwalker & Biological & 0.72 (1.67) & 0.77 (1.64) & 0.69 (1.69) & 0.85 (1.71) & 0.55 (1.72) & 0.87 (1.59)\\
+23 & Suicide elderly & Developmental & 0.59 (1.40) & 0.60 (1.43) & 0.58 (1.39) & 0.65 (1.25) & 0.60 (1.40) & 0.57 (1.44)\\
+50 & Midlife crisis is common & Developmental & 0.57 (1.24) & 0.63 (1.25) & 0.54 (1.23) & 0.91 (1.09) & 0.51 (1.21) & 0.58 (1.29)\\
+\addlinespace
+22 & Psychological profiling & Mental and Physical Health & 0.56 (1.31) & 0.56 (1.35) & 0.55 (1.29) & 0.77 (1.35) & 0.60 (1.27) & 0.47 (1.35)\\
+12 & Sugar & Developmental & 0.55 (1.52) & 0.53 (1.57) & 0.56 (1.50) & 1.07 (1.15) & 0.56 (1.54) & 0.44 (1.54)\\
+31 & Lonely elderly & Developmental & 0.41 (1.43) & 0.39 (1.40) & 0.42 (1.45) & 0.75 (1.54) & 0.42 (1.37) & 0.33 (1.47)\\
+52 & Prediction of future violence & Mental and Physical Health & 0.37 (1.15) & 0.21 (1.15) & 0.46 (1.14) & 0.51 (1.11) & 0.48 (1.09) & 0.22 (1.20)\\
+30 & Left/right brain & Biological & 0.35 (1.79) & 0.15 (1.82) & 0.47 (1.77) & 0.26 (1.88) & 0.60 (1.70) & 0.11 (1.84)\\
+\addlinespace
+17 & Personality categories & Social and Personality & 0.29 (1.59) & 0.35 (1.63) & 0.25 (1.58) & 0.52 (1.34) & 0.23 (1.57) & 0.30 (1.67)\\
+72 & Children languages learning & Mental and Physical Health & 0.23 (1.62) & 0.24 (1.65) & 0.22 (1.61) & 0.52 (1.57) & 0.30 (1.56) & 0.09 (1.69)\\
+21 & Suicide talk & Mental and Physical Health & 0.22 (1.66) & 0.29 (1.73) & 0.17 (1.63) & 0.24 (1.59) & 0.19 (1.58) & 0.25 (1.76)\\
+26 & Electroconvulsive shock is OK & Mental and Physical Health & 0.18 (1.56) & 0.10 (1.67) & 0.23 (1.50) & 0.17 (1.32) & 0.30 (1.49) & 0.06 (1.67)\\
+51 & Terrorists are mentally ill & Mental and Physical Health & 0.15 (1.46) & 0.12 (1.49) & 0.16 (1.45) & 0.19 (1.48) & 0.19 (1.45) & 0.09 (1.47)\\
+\addlinespace
+68 & Jet lag equal & Cognitive & 0.13 (1.30) & 0.04 (1.28) & 0.18 (1.31) & 0.31 (1.31) & 0.17 (1.29) & 0.05 (1.31)\\
+35 & Baby stimulation & Cognitive & 0.06 (1.47) & -0.01 (1.41) & 0.10 (1.50) & -0.03 (1.75) & 0.09 (1.42) & 0.05 (1.47)\\
+14 & Mother food & Developmental & 0.04 (1.63) & -0.03 (1.69) & 0.08 (1.60) & 0.43 (1.53) & 0.10 (1.63) & -0.11 (1.64)\\
+64 & Creative people and disorders & Cognitive & 0.03 (1.17) & 0.01 (1.25) & 0.04 (1.13) & -0.15 (1.27) & 0.10 (1.11) & -0.01 (1.21)\\
+27 & Opposites attract & Social and Personality & -0.08 (1.66) & -0.28 (1.71) & 0.04 (1.63) & 0.74 (1.27) & -0.01 (1.60) & -0.31 (1.74)\\
+\addlinespace
+5 & Extrasensory perception & Cognitive & -0.16 (1.12) & -0.24 (1.15) & -0.11 (1.10) & 0.00 (1.12) & -0.17 (1.06) & -0.17 (1.18)\\
+36 & Boy-girl differences & Biological & -0.17 (1.27) & -0.12 (1.27) & -0.20 (1.27) & -0.35 (1.44) & -0.21 (1.22) & -0.10 (1.28)\\
+32 & Child memory & Developmental & -0.18 (1.39) & -0.19 (1.41) & -0.17 (1.38) & 0.01 (1.49) & -0.20 (1.34) & -0.20 (1.43)\\
+6 & Learn while sleeping & Cognitive & -0.19 (1.31) & -0.21 (1.32) & -0.17 (1.30) & 0.03 (1.27) & -0.19 (1.29) & -0.23 (1.33)\\
+57 & Adult human brains and new neurons & Biological & -0.19 (1.58) & -0.19 (1.56) & -0.20 (1.59) & -0.42 (1.41) & -0.17 (1.56) & -0.17 (1.63)\\
+\addlinespace
+47 & Abused function normally & Mental and Physical Health & -0.20 (1.53) & -0.29 (1.55) & -0.15 (1.52) & 0.06 (1.57) & -0.08 (1.52) & -0.38 (1.52)\\
+61 & Negative reinforcement & Cognitive & -0.22 (2.06) & -0.51 (2.17) & -0.07 (1.99) & 1.00 (1.38) & -0.14 (2.03) & -0.55 (2.12)\\
+24 & Insanity defense & Mental and Physical Health & -0.25 (1.09) & -0.30 (1.17) & -0.22 (1.03) & -0.35 (0.95) & -0.24 (1.04) & -0.24 (1.16)\\
+40 & Hypnosis crime & Cognitive & -0.26 (1.46) & -0.41 (1.49) & -0.17 (1.44) & 0.17 (1.34) & -0.23 (1.42) & -0.38 (1.51)\\
+10 & Hypnosis & Cognitive & -0.27 (1.36) & -0.39 (1.40) & -0.20 (1.33) & 0.13 (1.25) & -0.20 (1.29) & -0.43 (1.43)\\
+\addlinespace
+43 & Eyes give off light & Biological & -0.27 (1.53) & -0.24 (1.48) & -0.29 (1.56) & -0.09 (1.54) & -0.30 (1.57) & -0.27 (1.49)\\
+42 & Handwriting shows personality & Social and Personality & -0.30 (1.45) & -0.41 (1.47) & -0.24 (1.44) & 0.19 (1.34) & -0.28 (1.47) & -0.42 (1.44)\\
+46 & Happiness and external circumstances & Social and Personality & -0.33 (1.64) & -0.39 (1.63) & -0.29 (1.65) & 0.36 (1.71) & -0.34 (1.65) & -0.44 (1.60)\\
+67 & Photographic memory & Cognitive & -0.42 (1.07) & -0.48 (1.08) & -0.39 (1.06) & -0.37 (1.13) & -0.40 (1.07) & -0.46 (1.06)\\
+29 & Brain capacity & Biological & -0.46 (1.81) & -0.54 (1.84) & -0.42 (1.79) & -0.85 (1.75) & -0.27 (1.78) & -0.60 (1.84)\\
+\addlinespace
+37 & Full moon & Mental and Physical Health & -0.49 (1.54) & -0.66 (1.51) & -0.38 (1.54) & -0.62 (1.50) & -0.45 (1.58) & -0.50 (1.50)\\
+53 & Sexual orientation and choices & Developmental & -0.63 (1.51) & -0.79 (1.47) & -0.54 (1.53) & 0.06 (1.63) & -0.53 (1.49) & -0.86 (1.47)\\
+59 & Schizophrenia and twins & Mental and Physical Health & -0.65 (1.30) & -0.77 (1.40) & -0.59 (1.24) & -0.62 (1.09) & -0.59 (1.25) & -0.72 (1.39)\\
+20 & Schizophrenia split personality & Mental and Physical Health & -0.68 (1.85) & -1.21 (1.85) & -0.39 (1.79) & 0.22 (1.65) & -0.39 (1.77) & -1.18 (1.85)\\
+69 & Reading Once & Developmental & -0.72 (1.77) & -0.69 (1.77) & -0.74 (1.77) & -0.66 (1.75) & -0.68 (1.77) & -0.79 (1.78)\\
+\addlinespace
+16 & Polygraph & Cognitive & -0.77 (1.74) & -0.92 (1.80) & -0.69 (1.70) & -0.22 (1.59) & -0.72 (1.73) & -0.94 (1.75)\\
+38 & Mental disorder violence & Mental and Physical Health & -0.77 (1.49) & -1.03 (1.52) & -0.63 (1.45) & -0.28 (1.56) & -0.57 (1.41) & -1.10 (1.49)\\
+11 & Eyewitness & Cognitive & -0.87 (1.75) & -1.19 (1.79) & -0.70 (1.71) & -0.12 (1.56) & -0.74 (1.67) & -1.17 (1.82)\\
+28 & Safety in numbers & Social and Personality & -0.90 (1.95) & -1.38 (1.88) & -0.62 (1.94) & 0.30 (1.66) & -0.69 (1.94) & -1.35 (1.89)\\
+8 & Human memory & Cognitive & -0.93 (1.74) & -1.07 (1.71) & -0.85 (1.76) & -0.13 (1.74) & -0.92 (1.72) & -1.11 (1.72)\\
+\addlinespace
+55 & Exposure is effective & Mental and Physical Health & -1.08 (1.34) & -1.55 (1.25) & -0.82 (1.32) & -0.74 (1.43) & -0.83 (1.29) & -1.41 (1.29)\\
+60 & Crowd behavior & Social and Personality & -1.14 (1.46) & -1.09 (1.52) & -1.17 (1.42) & -0.86 (1.40) & -1.19 (1.40) & -1.14 (1.53)\\
+66 & People dream & Biological & -1.17 (1.52) & -1.12 (1.54) & -1.20 (1.51) & -0.96 (1.51) & -1.29 (1.51) & -1.08 (1.52)\\
+56 & Autism spectrum disorder & Mental and Physical Health & -1.18 (1.35) & -1.22 (1.38) & -1.16 (1.34) & -0.93 (1.58) & -1.12 (1.32) & -1.30 (1.34)\\
+19 & Astrologers & Social and Personality & -1.28 (1.61) & -1.24 (1.55) & -1.31 (1.64) & -1.19 (1.59) & -1.26 (1.68) & -1.33 (1.52)\\
+\addlinespace
+54 & Teenagers’ dangerous behavior & Developmental & -1.29 (1.20) & -1.47 (1.17) & -1.20 (1.21) & -0.99 (1.18) & -1.21 (1.16) & -1.44 (1.24)\\
+58 & Implant false memories & Cognitive & -1.38 (1.59) & -1.50 (1.69) & -1.32 (1.53) & -1.25 (1.42) & -1.31 (1.50) & -1.48 (1.72)\\
+9 & Remember abuse & Cognitive & -1.52 (1.47) & -1.48 (1.45) & -1.54 (1.48) & -1.31 (1.65) & -1.52 (1.43) & -1.57 (1.47)\\
+71 & Mother’s voice & Developmental & -1.52 (1.26) & -1.67 (1.15) & -1.43 (1.31) & -1.49 (1.23) & -1.31 (1.36) & -1.75 (1.11)\\
+7 & Mental illness cause & Mental and Physical Health & -1.59 (1.58) & -1.86 (1.46) & -1.44 (1.62) & -0.54 (1.89) & -1.43 (1.57) & -1.98 (1.39)\\
+\addlinespace
+18 & Parenting personalities & Social and Personality & -1.59 (1.26) & -1.65 (1.18) & -1.56 (1.31) & -1.81 (1.17) & -1.45 (1.33) & -1.70 (1.19)\\
+45 & Innocents confess to crimes & Mental and Physical Health & -1.80 (1.25) & -2.00 (1.17) & -1.69 (1.28) & -1.48 (1.26) & -1.69 (1.28) & -1.98 (1.20)\\
+62 & Vaccines and autism & Mental and Physical Health & -1.83 (1.46) & -2.06 (1.40) & -1.70 (1.48) & -1.16 (1.41) & -1.71 (1.45) & -2.08 (1.43)\\
+34 & Cramming & Cognitive & -2.02 (1.31) & -2.16 (1.26) & -1.94 (1.34) & -1.56 (1.40) & -1.93 (1.36) & -2.20 (1.22)\\
+Total & Average across all non-filler items &  & -0.18 (1.73) & -0.26 (1.78) & -0.14 (1.71) & 0.07 (1.67) & -0.14 (1.69) & -0.28 (1.79)\\
+\bottomrule
+\end{longtabu}
+\endgroup{}
+
+\end{document}

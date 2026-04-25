@@ -1,0 +1,169 @@
+---
+title: "May 14 Factor Analysis"
+output: html_document
+---
+## Setup and Data
+```{r setup, message=FALSE, warning=FALSE, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(psych)
+library(knitr)
+library(emmeans)
+
+# Load cleaned, reverse-coded, preprocessed dataset
+df <- readRDS("df_cleaned_reversecoded.rds")
+
+# Rebuild long-format data for certainty scores
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+
+long_with_idk <- df %>%
+  select(id, all_of(certainty_cols)) %>%
+  pivot_longer(
+    cols = -id,
+    names_to = "Myth",
+    values_to = "certainty"
+  ) %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth))) %>%
+  left_join(df %>% select(id, Psych_Exposure, Gender, Race, GPA, Age, Num.psych.courses), by = "id")
+```
+
+## Initial Factor Analysis
+```{r initial-factor-analysis}
+# Identify non-filler myth columns
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.integer(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+# Create myth response matrix (participants × myths)
+myth_matrix <- df[nonfiller_cols]
+myth_matrix <- myth_matrix[rowMeans(is.na(myth_matrix)) < 0.3, ]
+
+# Parallel analysis
+fa.parallel(myth_matrix, fm = "ml", fa = "fa")
+
+# Factor extraction
+fa_results <- fa(myth_matrix, nfactors = 5, rotate = "oblimin", fm = "ml")
+print(fa_results$loadings, cutoff = 0.3, digits = 2)
+
+```
+## Factor Assignment
+```{r factor-assignments}
+factor_assignments <- tibble(
+  Myth = c(8, 11, 27, 28, 33, 46,      # ML1
+           5, 6, 19, 29, 30, 36, 37, 40, 42,  # ML4
+           7, 9, 34, 39, 49, 53, 59, 62,     # ML5
+           2, 13, 22, 44, 54, 55,            # ML2
+           38, 41, 47, 56),                  # ML3
+  Factor = c(rep("ML1", 6),
+             rep("ML4", 9),
+             rep("ML5", 8),
+             rep("ML2", 6),
+             rep("ML3", 4))
+)
+```
+
+## Summarize Endorsement and IDK by Factor
+```{r factor-summary}
+long_certainty <- df %>%
+  select(id, matches("^Myth \\d+ certainty$")) %>%
+  pivot_longer(-id, names_to = "Myth", values_to = "certainty") %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth)))
+
+long_factor <- long_certainty %>%
+  inner_join(factor_assignments, by = "Myth")
+
+factor_summary <- long_factor %>%
+  group_by(Factor) %>%
+  summarise(
+    Mean_Endorsement = mean(certainty[certainty != 0], na.rm = TRUE),
+    IDK_Percent = mean(certainty == 0, na.rm = TRUE) * 100,
+    N = n()
+  ) %>%
+  arrange(desc(Mean_Endorsement))
+
+kable(factor_summary, digits = 2, caption = "Summary by Factor: Endorsement and IDK Rate")
+```
+##Factor lables
+```{r}
+# Add factor labels to long_with_idk
+long_with_factors <- long_with_idk %>%
+  inner_join(factor_assignments, by = "Myth")
+```
+##ANOVA
+```{r ANOVA on factors}
+# Filter to non-IDK responses
+factor_anova_data <- long_with_factors %>%
+  filter(certainty != 0, !is.na(Factor))
+
+# Run ANOVA
+factor_anova <- aov(certainty ~ Factor, data = factor_anova_data)
+
+# Summary output
+summary(factor_anova)
+
+## Bar Chart of Endorsement by Factor
+```{r factor-barplot}
+ggplot(factor_summary, aes(x = reorder(Factor, Mean_Endorsement), y = Mean_Endorsement)) +
+  geom_col(fill = "steelblue", alpha = 0.8) +
+  geom_text(aes(label = paste0(round(IDK_Percent, 1), "% IDK")), 
+            vjust = -0.5, size = 3.5) +
+  labs(
+    title = "Mean Endorsement by Factor",
+    subtitle = "IDK % shown above each bar",
+    x = "Factor",
+    y = "Mean Endorsement (Reverse-Coded)"
+  ) +
+  theme_minimal(base_size = 12)
+#Post-Hoc Tukey HSD
+emmeans(factor_anova, pairwise ~ Factor)$contrasts
+#Effect Size
+eta_sq <- 4581 / (4581 + 75858)
+round(eta_sq, 3)
+
+
+```
+
+## Endorsement by Factor × Psych Exposure
+```{r factor-exposure-summary}
+long_with_factors <- long_with_idk %>%
+  inner_join(factor_assignments, by = "Myth")
+
+factor_exposure_summary <- long_with_factors %>%
+  filter(certainty != 0) %>%
+  group_by(Factor, Psych_Exposure) %>%
+  summarise(
+    Mean_Endorsement = mean(certainty, na.rm = TRUE),
+    N = n(),
+    .groups = "drop"
+  )
+
+ggplot(factor_exposure_summary, aes(x = Factor, y = Mean_Endorsement, fill = Psych_Exposure)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Endorsement by Factor and Psychology Exposure",
+    x = "Factor",
+    y = "Mean Endorsement"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## Linear Model: Factor × Exposure Effects
+```{r factor-exposure-model}
+model_fe <- lm(
+  certainty ~ Factor * Psych_Exposure + Gender + Race + GPA + Age + Num.psych.courses,
+  data = long_with_factors %>% filter(certainty != 0)
+)
+summary(model_fe)
+```
+
+## Tukey Post-Hoc Comparisons
+```{r factor-posthoc}
+tukey_posthoc <- emmeans(model_fe, pairwise ~ Psych_Exposure | Factor)
+tukey_posthoc$contrasts
+```
+

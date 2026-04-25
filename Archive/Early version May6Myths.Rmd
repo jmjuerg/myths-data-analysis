@@ -1,0 +1,655 @@
+---
+title: "Myths Analysis"
+author: "Jennifer McGee"
+date: "2025-05-06"
+output: html_document
+---
+## Introduction
+
+This report explores how belief accuracy, confidence, and uncertainty vary across myths and as a function of psychology course experience.
+
+## Load Packages and Data
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# Load necessary packages
+library(dplyr)
+library(ggplot2)
+library(knitr)  # this is required for kable()
+library(emmeans)
+
+
+# Load your dataset
+df <- readRDS("MarchCleaned.rds")
+```
+## Participant Demographics
+
+This section summarizes the sample by Gender, Race, Hispanic identity, College Name, and School Year.
+
+```{r define-demographic-table, include=FALSE}
+# Define the function once (hidden)
+demographic_table <- function(var) {
+  tab <- table(df[[var]], useNA = "ifany")
+  pct <- round(100 * prop.table(tab), 2)
+  df_out <- data.frame(
+    Category = names(tab),
+    Count = as.integer(tab),
+    Percentage = pct
+  )
+  rownames(df_out) <- NULL
+  return(df_out)
+}
+```
+
+### Gender
+```{r gender-table}
+knitr::kable(demographic_table("Gender"), caption = "Gender Table")
+```
+
+### Race
+```{r race-table}
+knitr::kable(demographic_table("Race"), caption = "Race Table")
+```
+
+### Hispanic Identity
+```{r hispanic-table}
+knitr::kable(demographic_table("Hispanic"), caption = "Hispanic Identity Table")
+```
+
+### College Name
+```{r college-table}
+knitr::kable(demographic_table("CollegeName"), caption = "College Name Table")
+```
+
+### School Year
+```{r schoolyear-table}
+knitr::kable(
+  demographic_table("School.year"),
+  caption = "School Year Table",
+  align = c("l", "r", "r")
+)
+```
+## Summary Statistics: Psych Courses, GPA, and Age
+
+```{r summary-stats}
+# Create a summary function
+get_summary_stats <- function(var) {
+  values <- df[[var]]
+  data.frame(
+    Variable = var,
+    Mean = round(mean(values, na.rm = TRUE), 2),
+    SD = round(sd(values, na.rm = TRUE), 2),
+    Min = round(min(values, na.rm = TRUE), 2),
+    Max = round(max(values, na.rm = TRUE), 2),
+    Missing = sum(is.na(values))
+  )
+}
+
+# Combine summaries
+summary_table <- rbind(
+  get_summary_stats("Num.psych.courses"),
+  get_summary_stats("GPA"),
+  get_summary_stats("Age")
+)
+
+# Print summary table
+knitr::kable(summary_table, caption = "Summary Statistics for Key Variables")
+```
+## Filler Myth Analysis
+
+```{r filler-analysis}
+library(dplyr)
+
+filler_myths <- c(63, 65, 70, 73, 74, 75, 76, 77, 78, 79, 80)
+correct_answers <- c(TRUE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE, TRUE)
+
+# Build results table
+filler_results <- data.frame(
+  Myth = filler_myths,
+  Accuracy = NA,
+  Avg_Certainty = NA,
+  IDK_Count = NA,
+  IDK_Percentage = NA
+)
+
+for (i in seq_along(filler_myths)) {
+  col <- paste0("Myth ", filler_myths[i], " certainty")
+  
+  if (col %in% colnames(df)) {
+    responses <- df[[col]]
+    valid_responses <- responses[!is.na(responses)]
+    
+    idk_count <- sum(valid_responses == 0)
+    idk_percentage <- round((idk_count / length(valid_responses)) * 100, 2)
+    
+    filtered_responses <- valid_responses[valid_responses != 0]
+    
+    correct_responses <- if (correct_answers[i]) {
+      sum(filtered_responses > 0)
+    } else {
+      sum(filtered_responses < 0)
+    }
+    
+    total_valid <- length(filtered_responses)
+    accuracy <- ifelse(total_valid > 0, round(100 * correct_responses / total_valid, 2), NA)
+    
+    avg_certainty <- round(mean(valid_responses, na.rm = TRUE), 2)
+    
+    filler_results$Accuracy[i] <- accuracy
+    filler_results$Avg_Certainty[i] <- avg_certainty
+    filler_results$IDK_Count[i] <- idk_count
+    filler_results$IDK_Percentage[i] <- idk_percentage
+  }
+}
+
+knitr::kable(filler_results, caption = "Filler Myths: Accuracy, Certainty, and IDK Rates")
+```
+## Non-Filler Myth Analysis
+```{r nonfiller-analysis}
+library(dplyr)
+
+# Define all myth numbers from 1 to 80
+all_myths <- 1:80
+
+# Define filler myths to exclude
+filler_myths <- c(63, 65, 70, 73, 74, 75, 76, 77, 78, 79, 80)
+
+# Define correct answers: assume all non-fillers are FALSE unless specified otherwise
+correct_answers <- setNames(rep(FALSE, 80), 1:80)
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54, 55, 56, 57, 58, 60)
+correct_answers[as.character(true_myths)] <- TRUE
+
+# Remove filler myths
+myths_to_analyze <- setdiff(all_myths, filler_myths)
+
+# Build results table
+myth_results <- data.frame(
+  Myth = myths_to_analyze,
+  Accuracy = NA,
+  Avg_Certainty = NA,
+  IDK_Count = NA,
+  IDK_Percentage = NA
+)
+
+# Loop through myths
+for (i in seq_along(myths_to_analyze)) {
+  myth_num <- myths_to_analyze[i]
+  col <- paste0("Myth ", myth_num, " certainty")
+
+  if (col %in% colnames(df)) {
+    responses <- df[[col]]
+    valid_responses <- responses[!is.na(responses)]
+
+    idk_count <- sum(valid_responses == 0)
+    idk_percentage <- round((idk_count / length(valid_responses)) * 100, 2)
+
+    filtered_responses <- valid_responses[valid_responses != 0]
+
+    correct <- if (correct_answers[as.character(myth_num)]) {
+      sum(filtered_responses > 0)
+    } else {
+      sum(filtered_responses < 0)
+    }
+
+    total_valid <- length(filtered_responses)
+    accuracy <- ifelse(total_valid > 0, round(100 * correct / total_valid, 2), NA)
+    avg_certainty <- round(mean(filtered_responses, na.rm = TRUE), 2)
+
+    row_index <- which(myth_results$Myth == myth_num)
+
+    if (length(row_index) == 1) {
+      myth_results$Accuracy[row_index] <- accuracy
+      myth_results$Avg_Certainty[row_index] <- avg_certainty
+      myth_results$IDK_Count[row_index] <- idk_count
+      myth_results$IDK_Percentage[row_index] <- idk_percentage
+    } else {
+      warning(paste("Myth", myth_num, "not found or duplicated in myth_results"))
+    }
+  }
+}
+
+# View the result
+knitr::kable(myth_results, caption = "Non-Filler Myths: Accuracy, Certainty (Excl. IDK), and IDK Rates")
+```
+
+## Myth Accuracy, Certainty, and "I Don't Know" Analysis by Number of Psychology Courses. This is a giant spreadsheet with each myth by each category of psych courses.
+
+```{r myth-analysis-by-psych-courses}
+library(dplyr)
+
+# Detect all certainty columns
+certainty_cols <- grep("Myth [0-9]+ certainty", colnames(df), value = TRUE)
+
+# Extract myth numbers
+myth_numbers <- as.numeric(gsub("Myth | certainty", "", certainty_cols))
+
+# Ensure psych courses is numeric
+df$Num.psych.courses <- as.numeric(df$Num.psych.courses)
+
+# Define correct answers
+correct_answers <- setNames(rep(FALSE, length(myth_numbers)), as.character(myth_numbers))
+
+# Assign TRUE values to known true myths
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54, 55, 56, 57, 58, 60)
+correct_answers[as.character(true_myths)] <- TRUE
+
+# Initialize results storage
+results_by_psych_courses <- data.frame()
+
+# Loop over each number of psych courses
+for (courses in unique(df$Num.psych.courses[!is.na(df$Num.psych.courses)])) {
+  subset_df <- df[df$Num.psych.courses == courses, ]
+  
+  temp_results <- data.frame(
+    Num.psych.courses = courses,
+    Myth = myth_numbers,
+    Accuracy = NA,
+    Avg_Certainty = NA,
+    IDK_Count = NA,
+    IDK_Percentage = NA
+  )
+  
+  for (i in seq_along(myth_numbers)) {
+    col <- paste0("Myth ", myth_numbers[i], " certainty")
+    
+    if (col %in% colnames(subset_df)) {
+      responses <- subset_df[[col]]
+      valid_responses <- responses[!is.na(responses)]
+      idk_count <- sum(valid_responses == 0)
+      idk_pct <- round((idk_count / length(valid_responses)) * 100, 2)
+      
+      filtered_responses <- valid_responses[valid_responses != 0]
+      
+      correct <- if (correct_answers[as.character(myth_numbers[i])]) {
+        sum(filtered_responses > 0)
+      } else {
+        sum(filtered_responses < 0)
+      }
+      
+      total_valid <- length(filtered_responses)
+      accuracy <- ifelse(total_valid > 0, round((correct / total_valid) * 100, 2), NA)
+      avg_certainty <- round(mean(valid_responses, na.rm = TRUE), 2)
+      
+      temp_results$Accuracy[i] <- accuracy
+      temp_results$Avg_Certainty[i] <- avg_certainty
+      temp_results$IDK_Count[i] <- idk_count
+      temp_results$IDK_Percentage[i] <- idk_pct
+    }
+  }
+  
+  results_by_psych_courses <- rbind(results_by_psych_courses, temp_results)
+}
+
+# View or export final results
+knitr::kable(head(results_by_psych_courses), caption = "Myth Accuracy by Number of Psychology Courses (First Few Rows)")
+```
+## Group Averages by Number of Psychology Courses (WITH FILLERS)
+
+```{r group-averages}
+# Compute group averages
+average_results <- results_by_psych_courses %>%
+  group_by(Num.psych.courses) %>%
+  summarise(
+    Avg_Accuracy = round(mean(Accuracy, na.rm = TRUE), 2),
+    Avg_Certainty = round(mean(Avg_Certainty, na.rm = TRUE), 2),
+    Avg_IDK_Count = round(mean(IDK_Count, na.rm = TRUE), 2),
+    Avg_IDK_Percentage = round(mean(IDK_Percentage, na.rm = TRUE), 2)
+  )
+
+# Display table
+knitr::kable(average_results, caption = "Average Accuracy, Certainty, and IDK by Number of Psychology Courses")
+```
+## Group Averages by Number of Psychology Courses (Excluding Fillers)
+
+```{r group-averages-no-fillers}
+# Identify myth certainty columns and myth numbers
+all_myth_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", all_myth_cols))
+
+# Define filler and true myth keys
+filler_myths <- c(63, 65, 70, 73:80)
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54:58, 60)
+
+# Non-filler items
+nonfiller_cols <- all_myth_cols[!myth_nums %in% filler_myths]
+nonfiller_nums <- myth_nums[!myth_nums %in% filler_myths]
+truth_key <- setNames(nonfiller_nums %in% true_myths, nonfiller_cols)
+
+# Calculate accuracy per item
+accuracy_matrix <- mapply(function(col, is_true) {
+  scores <- df[[col]]
+  if (is_true) {
+    ifelse(scores > 0, 1, ifelse(scores < 0, 0, NA))
+  } else {
+    ifelse(scores < 0, 1, ifelse(scores > 0, 0, NA))
+  }
+}, col = names(truth_key), is_true = truth_key, SIMPLIFY = FALSE)
+
+accuracy_df <- as.data.frame(accuracy_matrix)
+df$Accuracy <- rowMeans(accuracy_df, na.rm = TRUE)
+
+# Average certainty (non-filler myths)
+df$Avg_Certainty <- rowMeans(df[nonfiller_cols], na.rm = TRUE)
+
+# IDK count and percent
+idk_matrix <- df[nonfiller_cols] == 0
+df$IDK_Count <- rowSums(idk_matrix, na.rm = TRUE)
+df$IDK_Percentage <- df$IDK_Count / rowSums(!is.na(df[nonfiller_cols])) * 100
+
+# Create summary data frame
+results_by_psych_courses <- df %>%
+  select(Num.psych.courses, Accuracy, Avg_Certainty, IDK_Count, IDK_Percentage)
+
+# Compute group averages
+average_results <- results_by_psych_courses %>%
+  group_by(Num.psych.courses) %>%
+  summarise(
+    Avg_Accuracy = round(mean(Accuracy, na.rm = TRUE), 2),
+    Avg_Certainty = round(mean(Avg_Certainty, na.rm = TRUE), 2),
+    Avg_IDK_Count = round(mean(IDK_Count, na.rm = TRUE), 2),
+    Avg_IDK_Percentage = round(mean(IDK_Percentage, na.rm = TRUE), 2),
+    n = n()
+  )
+
+# Display table
+knitr::kable(average_results, caption = "Average Accuracy, Certainty, and IDK by Number of Psychology Courses (Excluding Fillers)")
+```
+## Group Accuracy Summary and Comparisons by Course Group 0, 1-2, 3-5, 6+ (Excluding Fillers)
+
+```{r group-averages-barplot-no-fillers}
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(emmeans)
+
+# Ensure course groupings are fresh
+results_by_psych_courses$Course_Group <- cut(
+  results_by_psych_courses$Num.psych.courses,
+  breaks = c(-1, 0, 2, 5, Inf),
+  labels = c("0", "1-2", "3-5", "6+")
+)
+
+# Compute group-level averages (already excludes fillers)
+average_results <- results_by_psych_courses %>%
+  group_by(Course_Group) %>%
+  summarise(
+    Avg_Accuracy = round(mean(Accuracy, na.rm = TRUE), 2),
+    Avg_Certainty = round(mean(Avg_Certainty, na.rm = TRUE), 2),
+    Avg_IDK_Count = round(mean(IDK_Count, na.rm = TRUE), 2),
+    Avg_IDK_Percentage = round(mean(IDK_Percentage, na.rm = TRUE), 2),
+    n = n()
+  )
+
+# Show the summary table
+kable(average_results, caption = "Average Accuracy, Certainty, and IDK by Psychology Course Group (Excluding Fillers)")
+
+# Plot accuracy by group
+ggplot(na.omit(results_by_psych_courses), aes(x = Course_Group, y = Accuracy)) +
+  geom_boxplot(fill = "lightblue", alpha = 0.7) +
+  labs(
+    title = "Accuracy by Psychology Course Group (Excluding Fillers)",
+    x = "# of Psychology Courses",
+    y = "Proportion Correct"
+  ) +
+  theme_minimal()
+
+# One-way ANOVA
+anova_model <- aov(Accuracy ~ Course_Group, data = results_by_psych_courses)
+summary(anova_model)
+
+# Pairwise post hoc comparisons (Tukey-adjusted)
+emmeans(anova_model, pairwise ~ Course_Group)
+```
+
+
+## Correlation Analysis: Do More Psych Courses Improve Accuracy? (Excluding Fillers)
+
+```{r individual-correlation-analysis}
+cor_accuracy <- cor(df$Num.psych.courses, df$Accuracy, use = "complete.obs")
+cor_certainty <- cor(df$Num.psych.courses, df$Avg_Certainty, use = "complete.obs")
+cor_idk <- cor(df$Num.psych.courses, df$IDK_Percentage, use = "complete.obs")
+
+cor_table <- data.frame(
+  Variable = c("Accuracy", "Certainty", "IDK Percentage"),
+  Correlation = round(c(cor_accuracy, cor_certainty, cor_idk), 3)
+)
+
+knitr::kable(cor_table, caption = "Correlation Between Psych Courses and Key Variables (Individual Level, Excluding Fillers)")
+library(ggplot2)
+
+# Scatter plot: Accuracy
+ggplot(df, aes(x = Num.psych.courses, y = Accuracy)) +
+  geom_jitter(width = 0.2, height = 0, alpha = 0.4, color = "steelblue") +
+  geom_smooth(method = "lm", se = TRUE, color = "darkred") +
+  labs(
+    title = "Do More Psychology Courses Improve Accuracy?",
+    x = "Number of Psychology Courses Taken",
+    y = "Proportion of Myths Answered Correctly (Excl. Fillers)"
+  ) +
+  theme_minimal()
+# Scatter plot: Certainty
+ggplot(df, aes(x = Num.psych.courses, y = Avg_Certainty)) +
+  geom_jitter(width = 0.2, height = 0, alpha = 0.4, color = "darkgreen") +
+  geom_smooth(method = "lm", se = TRUE, color = "black") +
+  labs(
+    title = "Relationship Between Psych Courses and Certainty",
+    x = "Number of Psychology Courses Taken",
+    y = "Average Certainty Score (Excl. Fillers)"
+  ) +
+  theme_minimal()
+# Scatter plot: IDK Percentage
+ggplot(df, aes(x = Num.psych.courses, y = IDK_Percentage)) +
+  geom_jitter(width = 0.2, height = 0, alpha = 0.4, color = "firebrick") +
+  geom_smooth(method = "lm", se = TRUE, color = "black") +
+  labs(
+    title = "Psych Courses and IDK Responses",
+    x = "Number of Psychology Courses Taken",
+    y = "Percentage of IDK Responses (Excl. Fillers)"
+  ) +
+  theme_minimal()
+
+```
+
+
+## Regression Model: Predicting Accuracy, Certainty, and IDK Percentage Based on Psych Courses
+
+```{r regression-models}
+# Fit linear regression models using summarized data
+average_results <- results_by_psych_courses %>%
+  group_by(Num.psych.courses) %>%
+  summarise(
+    Avg_Accuracy = mean(Accuracy, na.rm = TRUE),
+    Avg_Certainty = mean(Avg_Certainty, na.rm = TRUE),
+    Avg_IDK_Percentage = mean(IDK_Percentage, na.rm = TRUE)
+  )
+
+accuracy_model <- lm(Avg_Accuracy ~ Num.psych.courses, data = average_results)
+certainty_model <- lm(Avg_Certainty ~ Num.psych.courses, data = average_results)
+idk_model <- lm(Avg_IDK_Percentage ~ Num.psych.courses, data = average_results)
+
+# Display summaries
+summary(accuracy_model)
+summary(certainty_model)
+summary(idk_model)
+```
+## Linear Regression: Predicting Accuracy from Psychology Courses and Other Variables
+
+```{r regression-model}
+# Run linear model
+lm_model <- lm(Accuracy ~ Num.psych.courses + GPA + Gender + Race + Age, data = df)
+
+# Display regression summary
+summary(lm_model)
+```
+
+## 1. Average Total Misconception Score (Full Range -3 to +3)
+```{r}
+# Get all myth certainty columns
+all_myth_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+
+# Extract myth numbers
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", all_myth_cols))
+
+# Identify non-filler myths
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- all_myth_cols[!myth_nums %in% filler_myths]
+
+# Total score across non-filler myths
+df$total_score_nofillers <- rowSums(df[nonfiller_cols], na.rm = TRUE)
+
+# Average total score
+mean(df$total_score_nofillers, na.rm = TRUE)
+```
+## Average Misconception Score Per Participant (Excluding Fillers)
+
+```{r}
+# Load dataset
+df <- readRDS("MarchCleaned.rds")
+
+# Identify all certainty columns
+all_myth_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+
+# Extract myth numbers
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", all_myth_cols))
+
+# Exclude filler myths
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- all_myth_cols[!myth_nums %in% filler_myths]
+
+# Compute mean certainty per participant (non-filler myths only)
+df$mean_misconception_score <- rowMeans(df[nonfiller_cols], na.rm = TRUE)
+
+# Compute overall average misconception score
+mean(df$mean_misconception_score, na.rm = TRUE)
+```
+## Accuracy Score Per Participant (Excluding Fillers and IDK)
+
+```{r}
+# Load dataset
+df <- readRDS("MarchCleaned.rds")
+
+# Identify all certainty columns
+all_myth_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", all_myth_cols))
+
+# Define filler myths
+filler_myths <- c(63, 65, 70, 73:80)
+
+# Define verified TRUE myths
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54:58, 60)
+
+# Get non-filler certainty columns
+nonfiller_cols <- all_myth_cols[!myth_nums %in% filler_myths]
+nonfiller_nums <- myth_nums[!myth_nums %in% filler_myths]
+
+# Create key: named vector where names are item column names and values are TRUE or FALSE
+truth_key <- setNames(nonfiller_nums %in% true_myths, nonfiller_cols)
+
+# Calculate accuracy per item
+accuracy_matrix <- mapply(function(col, is_true) {
+  scores <- df[[col]]
+  if (is_true) {
+    return(ifelse(scores > 0, 1, ifelse(scores < 0, 0, NA)))
+  } else {
+    return(ifelse(scores < 0, 1, ifelse(scores > 0, 0, NA)))
+  }
+}, col = names(truth_key), is_true = truth_key, SIMPLIFY = FALSE)
+
+# Combine into a data frame
+accuracy_df <- as.data.frame(accuracy_matrix)
+
+# Compute participant-level accuracy (excluding NAs/IDKs)
+df$mean_accuracy <- rowMeans(accuracy_df, na.rm = TRUE)
+
+# Compute overall average accuracy
+mean(df$mean_accuracy, na.rm = TRUE)
+```
+## Histogram of Participant Accuracy Scores (Excluding Fillers)
+
+```{r}
+library(ggplot2)
+
+# Plot histogram of mean accuracy scores
+ggplot(df, aes(x = mean_accuracy)) +
+  geom_histogram(binwidth = 0.05, fill = "steelblue", color = "white") +
+  labs(
+    title = "Distribution of Accuracy Scores (Non-Filler Myths)",
+    x = "Proportion of Myths Answered Correctly",
+    y = "Number of Participants"
+  ) +
+  theme_minimal()
+```
+## Accuracy by Psychology Course Experience
+
+```{r}
+# Create psych course group
+df$psych_group <- ifelse(df$Num.psych.courses <= 2, "0–2 Courses", "3+ Courses")
+
+# Drop missing accuracy scores
+library(ggplot2)
+ggplot(na.omit(df), aes(x = mean_accuracy, fill = psych_group)) +
+  geom_histogram(binwidth = 0.05, position = "identity", alpha = 0.6, color = "white") +
+  labs(
+    title = "Accuracy by Psychology Course Experience",
+    x = "Proportion Correct (Excl. Fillers)",
+    y = "Number of Participants",
+    fill = "Psych Courses"
+  ) +
+  theme_minimal()
+
+# Compare group means with t-test
+t.test(mean_accuracy ~ psych_group, data = df)
+```
+## Top 10 Most and Least Accurate Myths (Excluding Fillers)
+
+```{r top-bottom-myths}
+# Sort myth_results by accuracy
+top_myths <- myth_results %>%
+  arrange(desc(Accuracy)) %>%
+  slice(1:10)
+
+bottom_myths <- myth_results %>%
+  arrange(Accuracy) %>%
+  slice(1:10)
+
+# Display tables
+knitr::kable(top_myths, caption = "Top 10 Most Accurate Myths (Excluding Fillers)")
+knitr::kable(bottom_myths, caption = "Top 10 Least Accurate Myths (Excluding Fillers)")
+```
+## Top 10 Most Endorsed Myths: High Confidence in Incorrect Beliefs
+
+```{r top-endorsed-myths}
+# First, re-use your myth_results and correct_answers from earlier
+# Only keep false myths (where correct answer is FALSE)
+false_myths <- setdiff(1:80, c(63, 65, 70, 73:80, 18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54:58, 60))
+false_myths <- intersect(false_myths, myth_results$Myth)
+
+# Filter for just those rows
+endorsed_myths <- myth_results %>%
+  filter(Myth %in% false_myths)
+
+# Sort by highest certainty (i.e., wrongly confident)
+endorsed_myths <- endorsed_myths %>%
+  arrange(desc(Avg_Certainty)) %>%
+  slice(1:10)
+
+# Show results
+knitr::kable(endorsed_myths, caption = "Top 10 Most Endorsed False Myths (High Incorrect Certainty)")
+```
+## Average Number of "I Don't Know" Responses per Participant (Excluding Fillers)
+
+```{r average-idk-count}
+# Identify all certainty columns and myth numbers
+all_myth_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", all_myth_cols))
+
+# Define filler myths to exclude
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- all_myth_cols[!myth_nums %in% filler_myths]
+
+# Count IDK (0) responses per participant across non-filler myths
+df$num_idk_nonfillers <- rowSums(df[nonfiller_cols] == 0, na.rm = TRUE)
+
+# Compute the average number of IDKs
+mean(df$num_idk_nonfillers, na.rm = TRUE)
+```

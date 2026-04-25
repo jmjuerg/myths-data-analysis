@@ -1,0 +1,1697 @@
+---
+title: "Base Copy-with exclusions 10-10"
+author: "Jennifer McGee"
+date: "2025-05-12"
+output:
+  html_document: default
+  pdf_document: default
+  word_document: 
+   keep_md: true
+---
+
+## Introduction
+
+This version of the analysis reverse-codes all verified **true myths** so that higher positive certainty scores uniformly reflect **greater endorsement of false beliefs**. This simplifies scoring and interpretation for our goal: understanding why people hold onto psychological misconceptions.
+
+## Load Packages and Data
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(emmeans)
+library(tidyr)
+library(Hmisc)
+library(purrr)
+library(broom)
+library(car)
+library(kableExtra)
+library(stringr)
+
+# Load data
+df <- readRDS("MarchCleaned.rds")
+df$id <- seq_len(nrow(df))  # Add participant ID
+```
+
+## Helper Functions
+```{r helpers, include=FALSE}
+# Group summary
+summarize_by_group <- function(data, group_var, outcome_var) {
+  data %>%
+    group_by({{ group_var }}) %>%
+    summarise(
+      Mean = mean({{ outcome_var }}, na.rm = TRUE),
+      SD = sd({{ outcome_var }}, na.rm = TRUE),
+      N = n(),
+      .groups = "drop"
+    )
+}
+
+# ANOVA
+run_anova <- function(data, outcome_var, group_var) {
+  outcome <- deparse(substitute(outcome_var))
+  group <- deparse(substitute(group_var))
+  aov(formula = as.formula(paste(outcome, "~", group)), data = data)
+}
+
+anova_posthoc <- function(dep_var) {
+  model <- aov(as.formula(paste(dep_var, "~ Course_Group")), data = df)
+  print(summary(model))
+  print(emmeans(model, pairwise ~ Course_Group))
+}
+
+
+# Linear model
+run_linear_model <- function(data, outcome) {
+  lm(
+    formula = as.formula(paste(outcome, "~ Psych_Exposure + Gender + Race + GPA + Age + Num.psych.courses")),
+    data = data
+  )
+}
+
+# Myth analysis
+analyze_myths <- function(myth_nums, true_myths) {
+  map_dfr(myth_nums, function(myth) {
+    col <- paste0("Myth ", myth, " certainty")
+    if (col %in% names(df)) {
+      responses <- df[[col]]
+      valid <- na.omit(responses)
+      idk_count <- sum(valid == 0)
+      idk_pct <- round(100 * idk_count / length(valid), 2)
+      filtered <- valid[valid != 0]
+      is_true <- myth %in% true_myths
+
+      endorsement_count <- sum(filtered > 0)
+      endorsement_rate <- if (length(filtered) > 0) {
+        round(100 * endorsement_count / length(filtered), 2)
+      } else NA
+
+      correct <- if (is_true) sum(filtered > 0) else sum(filtered < 0)
+      accuracy <- if (length(filtered) > 0) round(100 * correct / length(filtered), 2) else NA
+
+      mean_endorsement <- round(mean(filtered, na.rm = TRUE), 2)
+      avg_certainty <- round(mean(abs(filtered), na.rm = TRUE), 2)
+
+      tibble(
+        Myth = myth,
+        EndorsementRate = endorsement_rate,
+        Accuracy = accuracy,
+        Mean_Endorsement = mean_endorsement,
+        Avg_Certainty = avg_certainty,
+        IDK_Count = idk_count,
+        IDK_Percentage = idk_pct,
+        ItemKey = if_else(is_true, "True", "False")
+      )
+    }
+  })
+}
+
+
+
+# Boxplot helper
+plot_metric <- function(metric, y_label) {
+  ggplot(df, aes(x = Course_Group, y = .data[[metric]])) +
+    geom_boxplot(fill = "#91C4F2", alpha = 0.7) +
+    labs(
+      title = paste(y_label, "by Psychology Course Group"),
+      x = "Psychology Courses Taken",
+      y = y_label
+    ) +
+    theme_minimal()
+}
+
+# Demographic table
+demographic_table <- function(var) {
+  tab <- table(df[[var]], useNA = "ifany")
+  pct <- round(100 * prop.table(tab), 2)
+  data.frame(
+    Category = names(tab),
+    Count = as.integer(tab),
+    Percentage = pct,
+    stringsAsFactors = FALSE
+  )
+}
+# Helper function for ANOVA per myth
+run_myth_anova <- function(data) {
+  aov_model <- aov(MeanResponse ~ School.year * Is.Psych.Major, data = data)
+  tidy(aov_model) %>%
+    filter(term != "Residuals") %>%
+    select(term, statistic, p.value) %>%
+    pivot_wider(names_from = term, values_from = c(statistic, p.value))
+}
+```
+
+## Reverse-Code True Myths and Define Non-Filler Columns
+```{r reverse-code-setup}
+df_raw <- df  # Preserve raw certainty scores
+
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54, 55, 56, 57, 58, 60, 63, 66, 69, 71, 75, 78, 79, 80)
+
+df[paste0("Myth ", true_myths, " certainty")] <- 
+  df[paste0("Myth ", true_myths, " certainty")] * -1
+
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+
+filler_myths <- c(63, 65, 70, 73, 74, 75, 76, 77, 78, 79, 80)
+nonfiller_cols <- certainty_cols[!as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols)) %in% filler_myths]
+
+
+```
+## Exclusion rules
+```{r exclusion rules}
+# ---- thresholds (shared across RMDs) ----
+FILLER_MAX_MISSED <- 1   # allowed to skip at most 1 filler
+OVERALL_MIN_PROP  <- 0.70 # must answer at least 70% of ALL myth items
+
+# ---- safety checks ----
+stopifnot(exists("df"), exists("df_raw"), exists("certainty_cols"), exists("filler_myths"))
+if (!"id" %in% names(df)) df$id <- seq_len(nrow(df))
+if (!"id" %in% names(df_raw)) df_raw$id <- df$id
+
+# ---- locate columns ----
+all_cert_cols   <- intersect(certainty_cols, names(df_raw))
+filler_cert_cols <- intersect(paste0("Myth ", filler_myths, " certainty"), names(df_raw))
+
+# ---- compute missingness (skip == NA; IDK==0 counts as answered) ----
+overall_mat <- dplyr::select(df_raw, dplyr::all_of(all_cert_cols))
+filler_mat  <- dplyr::select(df_raw, dplyr::all_of(filler_cert_cols))
+
+prop_answered_all <- if (ncol(overall_mat) > 0) rowMeans(!is.na(overall_mat)) else rep(NA_real_, nrow(df_raw))
+missed_fillers    <- if (ncol(filler_mat)  > 0) rowSums(is.na(filler_mat))    else rep(NA_integer_, nrow(df_raw))
+
+ex_flags <- tibble::tibble(
+  id                 = df_raw$id,
+  n_items_total      = ncol(overall_mat),
+  n_fillers_total    = ncol(filler_mat),
+  prop_answered_all  = prop_answered_all,
+  missed_fillers     = missed_fillers,
+  flag_overall       = prop_answered_all < OVERALL_MIN_PROP,           # TRUE = exclude
+  flag_filler_miss   = missed_fillers > FILLER_MAX_MISSED              # TRUE = exclude
+) %>%
+  dplyr::mutate(
+    flag_overall = dplyr::if_else(is.na(flag_overall), FALSE, flag_overall),
+    flag_filler_miss = dplyr::if_else(is.na(flag_filler_miss), FALSE, flag_filler_miss),
+    exclude_any   = flag_overall | flag_filler_miss
+  )
+
+# ---- summary table (how many excluded / retained) ----
+ex_summary <- ex_flags %>%
+  dplyr::summarise(
+   Total              = dplyr::n(),
+   Excluded_Overall   = sum(flag_overall),
+   Excluded_FillerMiss= sum(flag_filler_miss),
+   Both               = sum(flag_overall & flag_filler_miss),
+   Either             = sum(exclude_any),
+   Final_n            = sum(!exclude_any)
+  )
+
+knitr::kable(ex_summary, caption = "Exclusion counts: ≤1 missed filler AND ≥70% overall completion") %>%
+  kableExtra::kable_styling(full_width = FALSE)
+```
+### Apply Exclusions
+```{r apply exclusions}
+# Keep participants who pass BOTH criteria
+keep_ids <- ex_flags %>% dplyr::filter(!exclude_any) %>% dplyr::pull(id)
+
+df     <- df     %>% dplyr::filter(id %in% keep_ids)
+df_raw <- df_raw %>% dplyr::filter(id %in% keep_ids)
+
+rm(keep_ids, ex_flags, ex_summary, overall_mat, filler_mat, all_cert_cols, filler_cert_cols,
+   prop_answered_all, missed_fillers, FILLER_MAX_MISSED, OVERALL_MIN_PROP)
+```
+## 1. Filler Myth Table
+
+```{r myth-analysis-fillers-corrected}
+# use original, un-reversed df (df_raw) and factual key (true_myths)
+filler_results <- purrr::map_dfr(filler_myths, function(myth) {
+  col <- paste0("Myth ", myth, " certainty")
+  responses <- df_raw[[col]]
+  valid     <- na.omit(responses)
+  idk_count <- sum(valid == 0)
+  idk_pct   <- round(100 * idk_count / length(valid), 2)
+  filtered  <- valid[valid != 0]
+
+  # endorsement rate on raw scale
+  endorsement_count <- sum(filtered > 0)
+  endorsement_rate  <- round(100 * endorsement_count / length(filtered), 2)
+
+  # correct by factual key
+  is_true <- myth %in% true_myths
+  correct  <- if (is_true) {
+    sum(filtered > 0)
+  } else {
+    sum(filtered < 0)
+  }
+  accuracy <- round(100 * correct / length(filtered), 2)
+
+  avg_certainty <- round(mean(filtered, na.rm = TRUE), 2)
+
+  tibble::tibble(
+    Myth            = myth,
+    EndorsementRate = endorsement_rate,
+    Accuracy        = accuracy,
+    Avg_Certainty   = avg_certainty,
+    IDK_Count       = idk_count,
+    IDK_Percentage  = idk_pct
+  )
+})
+
+# convert Myth to character so 'Overall' can be appended
+filler_results <- filler_results %>%
+  mutate(Myth = as.character(Myth))
+
+# compute and append overall summary row
+overall <- filler_results %>%
+  summarise(
+    Myth            = "Overall",
+    EndorsementRate = round(mean(EndorsementRate, na.rm = TRUE), 2),
+    Accuracy        = round(mean(Accuracy, na.rm = TRUE), 2),
+    Avg_Certainty   = round(mean(Avg_Certainty, na.rm = TRUE), 2),
+    IDK_Count       = sum(IDK_Count, na.rm = TRUE),
+    IDK_Percentage  = round(mean(IDK_Percentage, na.rm = TRUE), 2)
+  )
+
+filler_results <- bind_rows(filler_results, overall)
+
+knitr::kable(
+  filler_results,
+  caption = "Filler Myths: Accuracy, Certainty, and IDK Rates (with overall summary)"
+)
+```
+
+## Removing fillers
+```{r removing-fillers, include=FALSE}
+# remove all filler-myth certainty columns
+pattern <- paste0("^Myth (", paste(filler_myths, collapse="|"), ") certainty$")
+df <- df %>% select(-matches(pattern))
+
+# now reset certainty_cols (and, if you use it later, nonfiller_cols)
+certainty_cols   <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+nonfiller_cols   <- certainty_cols  # since fillers are gone
+```
+### Define
+```{r define non-filler}
+myth_results <- analyze_myths(as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols)), true_myths)
+```
+## Define Psychology Exposure Groups
+
+```{r exposure-groups}
+cat("
+### How Psychology Exposure Was Coded
+
+Participants were assigned to one of three mutually exclusive groups:
+
+- **High Exposure**: 3+ psychology courses
+- **Some Exposure**: 1–2 psychology courses
+- **No Exposure**: 0 psychology courses
+")
+
+# Create Psych_Exposure (course-based grouping)
+df <- df %>%
+  mutate(Psych_Exposure = case_when(
+    Num.psych.courses >= 3 ~ "High Exposure",
+    Num.psych.courses >= 1 ~ "Some Exposure",
+    TRUE ~ "No Exposure"
+  ))
+
+# Create PsychMajor_Group (for analyzing majors among high-exposure only)
+df <- df %>%
+  mutate(PsychMajor_Group = case_when(
+    Num.psych.courses >= 3 & Major == "Psychology" ~ "Psych Major",
+    Num.psych.courses >= 3 & Major == "Neuroscience" ~ "Neuro Major",
+    Num.psych.courses >= 3 ~ "Other High Exposure",
+    TRUE ~ NA_character_  # Leave NA if <3 courses
+  ))
+
+# 1. Psych_Exposure breakdown (whole sample)
+psych_exposure_table <- df %>%
+  count(Psych_Exposure) %>%
+  mutate(Percent = round(100 * n / sum(n), 1))
+
+knitr::kable(psych_exposure_table,
+             caption = "Psychology Course Exposure Groups: Counts and Percentages")
+
+# 2. PsychMajor_Group breakdown (whole sample — NA = Not High Exposure)
+psych_major_whole <- df %>%
+  mutate(PsychMajor_Group = replace_na(PsychMajor_Group, "Not High Exposure")) %>%
+  count(PsychMajor_Group) %>%
+  mutate(Percent = round(100 * n / sum(n), 1))
+
+knitr::kable(psych_major_whole,
+             caption = "Psych Major Group: Counts and Percentages (Whole Sample)")
+
+# 3. PsychMajor_Group breakdown (within high exposure only)
+psych_major_highonly <- df %>%
+  filter(!is.na(PsychMajor_Group)) %>%
+  count(PsychMajor_Group) %>%
+  mutate(Percent = round(100 * n / sum(n), 1))
+
+knitr::kable(psych_major_highonly,
+             caption = "High Exposure Majors: Counts and Percentages (Subset Only)")
+
+```
+## Long Certainty
+```{r long certainty}
+## Rebuild Long-Format Data with Certainty
+long_certainty <- df %>%
+  select(id, all_of(certainty_cols)) %>%
+  pivot_longer(
+    cols = -id,
+    names_to = "Myth",
+    values_to = "certainty"
+  ) %>%
+  mutate(
+    Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth))
+  ) %>%
+  left_join(
+    df %>%
+      select(id, Psych_Exposure, Gender, Race, GPA, Age, Num.psych.courses, School.year, Major) %>%
+      mutate(Is.Psych.Major = Major == "Psychology"),
+    by = "id"
+  ) %>%
+  mutate(
+    abs_certainty = abs(certainty),
+    Correct = case_when(
+      certainty > 0 & Myth %in% true_myths ~ 1,
+      certainty < 0 & !(Myth %in% true_myths) ~ 1,
+      TRUE ~ 0
+    ),
+    Certainty_Correct = if_else(Correct == 1, abs_certainty, NA_real_),
+    Certainty_Wrong = if_else(Correct == 0 & certainty != 0, abs_certainty, NA_real_)
+  )
+
+# Add brief titles for myths
+myths_text <- tibble::tibble(
+  Myth = c(1:62, 64, 66:69, 71, 72),
+  Brief_Title = c(
+    "Subliminal messages", "Crack babies", "Stick with answer", "Four tastes",
+    "Extrasensory perception", "Learn while sleeping", "Mental illness cause",
+    "Human memory", "Remember abuse", "Hypnosis", "Eyewitness", "Sugar",
+    "Mother-infant bond", "Mother food", "Learning styles", "Polygraph",
+    "Personality categories", "Parenting personalities", "Astrologers",
+    "Schizophrenia split personality", "Suicide talk", "Psychological profiling",
+    "Suicide elderly", "Insanity defense", "Psychotherapy",
+    "Electroconvulsive shock is OK", "Opposites attract", "Safety in numbers",
+    "Brain capacity", "Left/right brain", "Lonely elderly", "Child memory",
+    "Learn reward", "Cramming", "Baby stimulation", "Boy-girl differences",
+    "Full moon", "Mental disorder violence", "Sleepwalker", "Hypnosis crime",
+    "IQ tests biased", "Handwriting shows personality", "Eyes give off light",
+    "Psychological problems and self-esteem", "Innocents confess to crimes",
+    "Happiness and external circumstances", "Abused function normally",
+    "Men and women communication", "AI diagnoses are accurate",
+    "Midlife crisis is common", "Terrorists are mentally ill",
+    "Prediction of future violence", "Sexual orientation and choices",
+    "Teenagers’ dangerous behavior", "Exposure is effective",
+    "Autism spectrum disorder", "Adult human brains and new neurons",
+    "Implant false memories", "Schizophrenia and twins", "Crowd behavior",
+    "Negative reinforcement", "Vaccines and autism", "Creative people and disorders",
+    "People dream", "Photographic memory", "Jet lag equal", "Reading Once",
+    "Mother’s voice", "Children languages learning"
+  )
+)
+
+long_certainty <- long_certainty %>%
+  left_join(myths_text, by = "Myth")
+
+```
+## Participant-Level Summaries
+```{r participant-level-summary}
+df <- df %>%
+  rowwise() %>%
+  mutate(
+    mean_endorsement = mean(c_across(all_of(nonfiller_cols))[c_across(all_of(nonfiller_cols)) != 0], na.rm = TRUE),
+    Avg_Certainty = mean(abs(c_across(nonfiller_cols)[c_across(nonfiller_cols) != 0]), na.rm = TRUE)
+,
+    IDK_Percentage = sum(c_across(all_of(nonfiller_cols)) == 0, na.rm = TRUE) / 
+                     sum(!is.na(c_across(all_of(nonfiller_cols)))) * 100,
+    num_idk_nonfillers = sum(c_across(all_of(nonfiller_cols)) == 0, na.rm = TRUE)
+  ) %>%
+  ungroup()
+```
+
+## Participant Demographics
+```{r demographics}
+knitr::kable(demographic_table("Gender"), caption = "Gender Distribution")
+knitr::kable(demographic_table("Race"), caption = "Race Distribution")
+knitr::kable(demographic_table("Hispanic"), caption = "Hispanic Identity Distribution")
+knitr::kable(demographic_table("CollegeName"), caption = "College Name Distribution")
+knitr::kable(demographic_table("School.year"), caption = "School Year Distribution")
+```
+## Collapses small n in gender and race
+```{r recode gender and race}
+df <- df %>%
+  mutate(
+    Race = case_when(
+      Race == "White/Caucasian/European American" ~ "W",
+      Race == "Black/African American" ~ "B",
+      Race == "Asian/Asian American" ~ "A",
+      Race == "Multi-racial" ~ "M",
+      Race %in% c("Some other race", "Native Hawaiian/Pacific Islander", 
+                  "American Indian/Alaska Native", "Prefer not to say") ~ "O",
+      TRUE ~ "O"
+    ),
+    Gender = case_when(
+      Gender == "Male" ~ "M",
+      Gender == "Female" ~ "F",
+      Gender == "Non-binary" ~ "NB",
+      Gender %in% c("Other", "Prefer not to say") ~ "O",
+      TRUE ~ "O"
+    )
+  )
+
+```
+## Summary Statistics: Psych Courses, GPA, Age
+```{r summary-stats}
+get_summary_stats <- function(var) {
+  data.frame(
+    Variable = var,
+    Mean = round(mean(df[[var]], na.rm = TRUE), 2),
+    SD = round(sd(df[[var]], na.rm = TRUE), 2),
+    Min = round(min(df[[var]], na.rm = TRUE), 2),
+    Max = round(max(df[[var]], na.rm = TRUE), 2),
+    Missing = sum(is.na(df[[var]]))
+  )
+}
+
+summary_table <- bind_rows(
+  get_summary_stats("Num.psych.courses"),
+  get_summary_stats("GPA"),
+  get_summary_stats("Age")
+)
+
+knitr::kable(summary_table, caption = "Summary Statistics for Key Variables")
+
+# Flatten all non-filler certainty responses
+all_responses <- df %>%
+  select(all_of(nonfiller_cols)) %>%
+  unlist(use.names = FALSE)
+
+# Mean, SD, and range (non-fillers only)
+overall_mean <- round(mean(all_responses, na.rm = TRUE), 2)
+overall_sd   <- round(sd(all_responses, na.rm = TRUE), 2)
+overall_range <- round(range(all_responses, na.rm = TRUE), 2)
+
+# Percent IDK (responses == 0)
+idk_pct <- round(
+  sum(all_responses == 0, na.rm = TRUE) / sum(!is.na(all_responses)) * 100, 1
+)
+
+# Split into endorsements (>0) and rejections (<0)
+endorse_vals <- all_responses[all_responses > 0]
+reject_vals  <- all_responses[all_responses < 0]
+
+# Compute means for endorsements and rejections
+mean_endorse <- round(mean(endorse_vals, na.rm = TRUE), 2)
+mean_reject  <- round(mean(reject_vals, na.rm = TRUE), 2)
+
+# Print results
+cat("Mean response (non-filler myths):", overall_mean, 
+    "(SD =", overall_sd, 
+    ", Range =", overall_range[1], "to", overall_range[2], ")\n")
+cat("Percent IDK responses (non-filler myths):", idk_pct, "%\n")
+cat("Average endorsement score (only +1 to +3):", mean_endorse, "\n")
+cat("Average rejection score (only -1 to -3):", mean_reject, "\n")
+
+participant_means <- df %>%
+  rowwise() %>%
+  mutate(mean_response = mean(c_across(all_of(nonfiller_cols)), na.rm = TRUE)) %>%
+  ungroup() %>%
+  pull(mean_response)
+
+mean(participant_means, na.rm = TRUE)
+sd(participant_means, na.rm = TRUE)
+range(participant_means, na.rm = TRUE)
+```
+## NEW 10/17 for table 1
+```{r new table 1}
+
+library(dplyr)
+library(tidyr)
+library(stringr)
+
+# -- manuscript order (edit if needed) --
+
+inst_order <- c(
+"Bridgewater State University",
+"California Baptist University",
+"Carthage College",
+"Creighton University",
+"University of Michigan",
+"University of Minnesota Duluth",
+"University of South Florida",
+"Western Kentucky University"
+)
+
+# enforce ordering but keep any unexpected names at end
+
+df <- df %>%
+mutate(CollegeName = factor(
+CollegeName,
+levels = unique(c(inst_order, as.character(CollegeName)))
+))
+
+# 1) core N and GPA per institution
+
+inst_core <- df %>%
+group_by(CollegeName) %>%
+summarise(
+N = n(),
+GPA_M = mean(GPA, na.rm = TRUE),
+GPA_SD = sd(GPA, na.rm = TRUE),
+.groups = "drop"
+)
+
+# 2) gender counts with G_ prefix
+
+gender_levels <- c("M","F","NB","O")
+inst_gender <- df %>%
+mutate(Gender = factor(Gender, levels = gender_levels)) %>%
+count(CollegeName, Gender, name = "n") %>%
+group_by(CollegeName) %>%
+complete(Gender = gender_levels, fill = list(n = 0)) %>%
+ungroup() %>%
+pivot_wider(names_from = Gender, values_from = n, values_fill = 0) %>%
+rename(
+G_M = M, G_F = F, G_NB = NB, G_O = O
+)
+
+# 3) race counts with R_ prefix
+
+race_levels <- c("W","B","A","M","O")
+inst_race <- df %>%
+mutate(Race = factor(Race, levels = race_levels)) %>%
+count(CollegeName, Race, name = "n") %>%
+group_by(CollegeName) %>%
+complete(Race = race_levels, fill = list(n = 0)) %>%
+ungroup() %>%
+pivot_wider(names_from = Race, values_from = n, values_fill = 0) %>%
+rename(
+R_W = W, R_B = B, R_A = A, R_M = M, R_O = O
+)
+
+# 4) join & format display columns
+
+inst_table <- inst_core %>%
+left_join(inst_gender, by = "CollegeName") %>%
+left_join(inst_race,  by = "CollegeName") %>%
+mutate(
+`GPA\nM (SD)` = sprintf("%.2f (%.2f)", GPA_M, GPA_SD),
+`Gender\n(M/F/NB/O)` = paste0(G_M, "/", G_F, "/", G_NB, "/", G_O),
+`Race\nW/B/A/M/O` = paste0(R_W, "/", R_B, "/", R_A, "/", R_M, "/", R_O)
+) %>%
+select(
+CollegeName, N, `GPA\nM (SD)`, `Gender\n(M/F/NB/O)`, `Race\nW/B/A/M/O`
+) %>%
+
+# set to manuscript order and drop factor
+
+mutate(CollegeName = factor(CollegeName, levels = inst_order)) %>%
+arrange(CollegeName) %>%
+mutate(CollegeName = as.character(CollegeName))
+
+# 5) "All institutions" row from the SAME filtered df
+
+overall_gender <- df %>%
+mutate(Gender = factor(Gender, levels = gender_levels)) %>%
+count(Gender, name = "n") %>%
+complete(Gender = gender_levels, fill = list(n = 0)) %>%
+pivot_wider(names_from = Gender, values_from = n, values_fill = 0) %>%
+rename(G_M = M, G_F = F, G_NB = NB, G_O = O)
+
+overall_race <- df %>%
+mutate(Race = factor(Race, levels = race_levels)) %>%
+count(Race, name = "n") %>%
+complete(Race = race_levels, fill = list(n = 0)) %>%
+pivot_wider(names_from = Race, values_from = n, values_fill = 0) %>%
+rename(R_W = W, R_B = B, R_A = A, R_M = M, R_O = O)
+
+overall_row <- tibble(
+CollegeName = "All institutions",
+N = nrow(df),
+`GPA\nM (SD)` = sprintf("%.2f (%.2f)", mean(df$GPA, na.rm = TRUE), sd(df$GPA, na.rm = TRUE)),
+`Gender\n(M/F/NB/O)` = paste0(overall_gender$G_M, "/", overall_gender$G_F, "/", overall_gender$G_NB, "/", overall_gender$G_O),
+`Race\nW/B/A/M/O` = paste0(overall_race$R_W, "/", overall_race$R_B, "/", overall_race$R_A, "/", overall_race$R_M, "/", overall_race$R_O)
+)
+
+inst_table_final <- bind_rows(inst_table, overall_row)
+
+knitr::kable(
+inst_table_final,
+align = c("l","r","l","l","l"),
+caption = "Descriptive characteristics of participants at each institution (post-exclusion analytic sample)."
+) %>%
+kableExtra::kable_styling(full_width = FALSE)
+
+```
+
+## Top 10 lists
+```{r top 10}
+cat(" 
+### Explainer: What Do These Metrics Mean?
+
+**Endorsement Rate (%)**: The percentage of participants who rated the item > 0 (leaned toward agreement). High endorsement of false items reflects belief in misconceptions; high endorsement of true items reflects accurate knowledge.  
+
+ **Accuracy (%)**: The percentage of participants who answered the item correctly (endorsed true items, rejected false items).  
+
+ **Mean Endorsement (-3 to +3):** The average signed response across participants. Positive values indicate a general tendency to endorse the item; negative values indicate a tendency to reject it. Larger absolute values reflect stronger directional beliefs.  
+
+ **Avg Certainty (0 to 3):** The average absolute strength of participants’ responses. Higher values reflect stronger confidence in their answers, regardless of correctness or direction.  
+
+ **IDK Count / Percentage:** Number and percentage of participants who selected “I don’t know” (scored as 0).  
+
+ **Item Key (True/False):** Indicates whether the statement was factually true or a common misconception.  
+")
+
+
+top10_endorsed_items <- myth_results %>%
+  arrange(desc(EndorsementRate)) %>%
+  slice(1:10)
+top10_endorsed_misconceptions <- myth_results %>%
+  filter(ItemKey == "False") %>%
+  arrange(desc(EndorsementRate)) %>%
+  slice(1:10)
+top10_least_endorsed_items <- myth_results %>%
+  arrange(EndorsementRate) %>%
+  slice(1:10)
+top10_least_endorsed_misconceptions <- myth_results %>%
+  filter(ItemKey == "False") %>%
+  arrange(EndorsementRate) %>%
+  slice(1:10)
+confidently_wrong_misconceptions <- long_certainty %>%
+  filter(!is.na(Certainty_Wrong)) %>%    # Wrong responses only
+  group_by(Myth) %>%
+  summarise(Mean_Certainty_Wrong = mean(Certainty_Wrong, na.rm = TRUE), .groups = "drop") %>%
+  arrange(desc(Mean_Certainty_Wrong)) %>%
+  slice(1:10) %>%
+  left_join(myth_results, by = "Myth")
+
+
+# Display tables
+knitr::kable(top10_endorsed_items, caption = "Top 10 Most Endorsed Items (True + False)")
+knitr::kable(top10_endorsed_misconceptions, caption = "Top 10 Most Endorsed Misconceptions (False Only)")
+knitr::kable(top10_least_endorsed_items, caption = "Top 10 Least Endorsed Items (True + False)")
+knitr::kable(top10_least_endorsed_misconceptions, caption = "Top 10 Least Endorsed Misconceptions (False Only)")
+knitr::kable(
+  confidently_wrong_misconceptions,
+  caption = "Top 10 Misconceptions with Highest Mean Certainty for Wrong Responses"
+)
+
+
+```
+
+## Regression Model: Predicting Endorsement Score
+```{r endorsement-regression}
+model_endorse <- lm(mean_endorsement ~ Num.psych.courses + GPA + Gender + Race + Age, data = df)
+summary(model_endorse)
+
+```
+
+## Average Misconception Score by Type of Response (Endorsement vs. Rejection)
+```{r endorsement-rejection}
+# Flatten all non-filler certainty responses
+long_vals <- df %>%
+  select(all_of(nonfiller_cols)) %>%
+  unlist(use.names = FALSE)
+
+# Filter out NA and IDK responses
+long_vals <- long_vals[!is.na(long_vals) & long_vals != 0]
+
+# Split into endorsements (>0) and rejections (<0)
+endorse_vals <- long_vals[long_vals > 0]
+reject_vals  <- long_vals[long_vals < 0]
+
+# Compute means
+mean_endorse <- round(mean(endorse_vals), 2)
+mean_reject  <- round(mean(reject_vals), 2)
+
+# Display results
+cat("Average endorsement score (only +1 to +3):", mean_endorse, "\n")
+cat("Average rejection score (only -1 to -3):", mean_reject, "\n")
+
+```
+
+## Recalculate Accuracy (Reverse-Coded)
+```{r recalucate accuracy}
+df <- df %>%
+  rowwise() %>%
+  mutate(
+    Accuracy = mean(c_across(all_of(nonfiller_cols))[c_across(all_of(nonfiller_cols)) != 0] < 0, na.rm = TRUE)
+  ) %>%
+  ungroup()
+
+```
+
+## Breakdown by Psychology Course Bins: Endorsement, Certainty, Accuracy, and IDK
+```{r psych-course-bins-analysis}
+df <- df %>%
+  mutate(Course_Group = cut(
+    Num.psych.courses,
+    breaks = c(-1, 0, 2, 5, Inf),
+    labels = c("0", "1–2", "3–5", "6+"),
+    right = TRUE
+  ))
+
+group_summary <- df %>%
+  group_by(Course_Group) %>%
+  summarise(
+    n = n(),
+    Avg_Endorsement = round(mean(mean_endorsement, na.rm = TRUE), 2),
+    Avg_Certainty = round(mean(Avg_Certainty, na.rm = TRUE), 2),
+    Avg_Accuracy = round(mean(Accuracy, na.rm = TRUE), 2),
+    Avg_IDK = round(mean(IDK_Percentage, na.rm = TRUE), 2),
+    .groups = "drop"
+  )
+
+knitr::kable(group_summary, caption = "Summary by Psychology Course Group")
+```
+
+# Boxplots by Course Group
+```{r boxplots by course group}
+plot_metric("mean_endorsement", "Mean Endorsement")
+plot_metric("Avg_Certainty", "Average Certainty")
+plot_metric("Accuracy", "Accuracy (Proportion Correct)")
+plot_metric("IDK_Percentage", "IDK Percentage")
+```
+
+# ANOVA + post hoc for each variable
+```{r ANOVA and post hoc}
+anova_posthoc("mean_endorsement")
+anova_posthoc("Avg_Certainty")
+anova_posthoc("Accuracy")
+anova_posthoc("IDK_Percentage")
+
+
+# Levene’s test for homogeneity of variances
+leveneTest(mean_endorsement ~ Course_Group, data = df)
+
+# Shapiro-Wilk test for normality of residuals
+aov_model <- aov(mean_endorsement ~ Course_Group, data = df)
+shapiro.test(residuals(aov_model))
+
+# Plot residuals
+plot(aov_model, which = 1)  # Residuals vs Fitted
+plot(aov_model, which = 2)  # Normal Q-Q plot
+```
+
+# Added 7 23
+## ANOVA with new coursework
+```{r changing exposure variable to just coursework temporarily}
+
+colnames(long_certainty)
+
+# Create temporary variable for coursework-only exposure
+df_temp <- df %>%
+  mutate(Exposure_CoursesOnly = case_when(
+    Num.psych.courses == 0 ~ "No Exposure",
+    Num.psych.courses <= 2 ~ "1–2 Courses",
+    Num.psych.courses <= 4 ~ "3–4 Courses",
+    Num.psych.courses >= 5 ~ "5+ Courses"
+  ))
+
+group_summary_coursesOnly <- df_temp %>%
+  group_by(Exposure_CoursesOnly) %>%
+  summarise(
+    n = n(),
+    Mean_Endorsement = round(mean(mean_endorsement, na.rm = TRUE), 2),
+    SD_Endorsement = round(sd(mean_endorsement, na.rm = TRUE), 2),
+    Mean_Certainty = round(mean(Avg_Certainty, na.rm = TRUE), 2),
+    SD_Certainty = round(sd(Avg_Certainty, na.rm = TRUE), 2),
+    Mean_Accuracy = round(mean(Accuracy, na.rm = TRUE), 2),
+    SD_Accuracy = round(sd(Accuracy, na.rm = TRUE), 2),
+    Mean_IDK = round(mean(IDK_Percentage, na.rm = TRUE), 2),
+    SD_IDK = round(sd(IDK_Percentage, na.rm = TRUE), 2),
+    .groups = "drop"
+  )
+
+# View the summary table
+knitr::kable(
+  group_summary_coursesOnly,
+  caption = "Mean endorsement scores, certainty, accuracy, and IDK rates by number of psychology courses."
+)
+
+# Run ANOVA on coursework-only exposure
+aov_model_courses <- aov(mean_endorsement ~ Exposure_CoursesOnly, data = df_temp)
+summary(aov_model_courses)
+
+# Tukey post-hoc tests
+TukeyHSD(aov_model_courses)
+
+aov(IDK_Percentage ~ Exposure_CoursesOnly, data = df_temp)
+
+library(car)
+
+# Levene’s Test for homogeneity of variances
+leveneTest(mean_endorsement ~ Exposure_CoursesOnly, data = df_temp)
+
+# Shapiro-Wilk test for normality of residuals
+aov_model_courses <- aov(mean_endorsement ~ Exposure_CoursesOnly, data = df_temp)
+shapiro.test(residuals(aov_model_courses))
+
+# Residual plots
+par(mfrow = c(2,2))
+plot(aov_model_courses)
+```
+
+## Regression Endorsement Score
+```{r endorsement-regression2}
+model <- lm(mean_endorsement ~ Num.psych.courses + GPA + Gender + Race + Age, data = df)
+summary(model)
+
+
+# Check multicollinearity
+vif(model)  # Variance Inflation Factor
+
+# Check homoscedasticity and normality
+par(mfrow = c(2,2))
+plot(model)
+
+
+# Temporarily create binary psych major variable (1 = Psych major, 0 = all others)
+df <- df %>%
+  mutate(Is.Psych.Major = if_else(Major == "Psychology", 1, 0))
+
+# Run regression model
+model_major <- lm(mean_endorsement ~ Num.psych.courses + Is.Psych.Major + GPA + Gender + Race + Age, data = df)
+
+# Show summary
+summary(model_major)
+
+# Check multicollinearity
+library(car)
+vif(model_major)
+
+# Diagnostic plots (homoscedasticity, normality)
+par(mfrow = c(2, 2))
+plot(model_major)
+
+```
+## Adding Table 2 
+```{r APA Table 2}
+
+# Helper function
+summarize_group <- function(var) {
+  df %>%
+    group_by({{ var }}) %>%
+    summarise(
+      N = n(),
+      `Mean (SD)` = sprintf("%.2f (%.2f)", mean(mean_endorsement, na.rm = TRUE), sd(mean_endorsement, na.rm = TRUE)),
+      .groups = "drop"
+    ) %>%
+    rename(Group = {{ var }})
+}
+
+
+gender_table <- summarize_group(Gender)
+race_table <- summarize_group(Race)
+year_table <- summarize_group(School.year)
+exposure_table <- summarize_group(Psych_Exposure)
+
+knitr::kable(gender_table, caption = "Table 2a. Mean misconception scores by gender (M/F/NB/O).")
+knitr::kable(race_table, caption = "Table 2b. Mean misconception scores by race (W/B/A/M/O).")
+knitr::kable(year_table, caption = "Table 2c. Mean misconception scores by academic year (1/2/3/4/5+).")
+knitr::kable(exposure_table, caption = "Table 2d. Mean misconception scores by psychology exposure (0/1–2/3–5/6+).")
+
+# Psychology Exposure only (compact APA style)
+knitr::kable(
+  exposure_table,
+  col.names = c("Psychology Exposure", "N", "Mean (SD)"),
+  caption = "Table 2. Mean misconception scores by exposure to psychology courses (0/1–2/3–5/6+)."
+)
+
+```
+## Adding Table 3
+```{r APA Table 3}
+# Build myth-level summary table (IDK = 0 included)
+table3 <- long_certainty %>%
+  filter(!Myth %in% filler_myths) %>%  # Exclude filler myths
+  group_by(Myth, Brief_Title) %>%
+  summarise(
+    Mall = round(mean(certainty, na.rm = TRUE), 2),
+    SDall = round(sd(certainty, na.rm = TRUE), 2),
+    PM = round(mean(certainty[Is.Psych.Major], na.rm = TRUE), 2),
+    SD_PM = round(sd(certainty[Is.Psych.Major], na.rm = TRUE), 2),
+    NPM = round(mean(certainty[!Is.Psych.Major], na.rm = TRUE), 2),
+    SD_NPM = round(sd(certainty[!Is.Psych.Major], na.rm = TRUE), 2),
+    Y1 = round(mean(certainty[School.year == "First-year student/Freshman"], na.rm = TRUE), 2),
+    SD_Y1 = round(sd(certainty[School.year == "First-year student/Freshman"], na.rm = TRUE), 2),
+    Y2 = round(mean(certainty[School.year == "Second-year/Sophomore"], na.rm = TRUE), 2),
+    SD_Y2 = round(sd(certainty[School.year == "Second-year/Sophomore"], na.rm = TRUE), 2),
+    Y3 = round(mean(certainty[School.year == "Third-year student/Junior"], na.rm = TRUE), 2),
+    SD_Y3 = round(sd(certainty[School.year == "Third-year student/Junior"], na.rm = TRUE), 2),
+    Y4 = round(mean(certainty[School.year == "Fourth-year student/Senior"], na.rm = TRUE), 2),
+    SD_Y4 = round(sd(certainty[School.year == "Fourth-year student/Senior"], na.rm = TRUE), 2),
+    Y5plus = round(mean(certainty[School.year == "Fifth-year or beyond"], na.rm = TRUE), 2),
+    SD_Y5plus = round(sd(certainty[School.year == "Fifth-year or beyond"], na.rm = TRUE), 2),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(Mall)) %>%  # Order by overall mean endorsement
+  mutate(
+    `Mall (SDall)` = sprintf("%.2f (%.2f)", Mall, SDall),
+    `PM (SD)` = sprintf("%.2f (%.2f)", PM, SD_PM),
+    `NPM (SD)` = sprintf("%.2f (%.2f)", NPM, SD_NPM),
+    `Y1 (SD)` = sprintf("%.2f (%.2f)", Y1, SD_Y1),
+    `Y2 (SD)` = sprintf("%.2f (%.2f)", Y2, SD_Y2),
+    `Y3 (SD)` = sprintf("%.2f (%.2f)", Y3, SD_Y3),
+    `Y4 (SD)` = sprintf("%.2f (%.2f)", Y4, SD_Y4),
+    `Y5+ (SD)` = sprintf("%.2f (%.2f)", Y5plus, SD_Y5plus)
+  ) %>%
+  select(Myth, Brief_Title, `Mall (SDall)`, `PM (SD)`, `NPM (SD)`,
+         `Y1 (SD)`, `Y2 (SD)`, `Y3 (SD)`, `Y4 (SD)`, `Y5+ (SD)`)
+
+# Display Table 3
+knitr::kable(
+  table3,
+  caption = "Table 3. Misconception survey statements ordered by average endorsement with subgroup means (SDs)."
+)
+```
+
+
+## Source Distribution by Myth
+```{r source1}
+source_cols <- grep("^Myth \\d+ source$", names(df), value = TRUE)
+
+source_long <- df %>%
+  select(all_of(source_cols)) %>%
+  pivot_longer(everything(), names_to = "Myth", values_to = "Source") %>%
+  mutate(
+    Myth = as.integer(gsub("Myth | source", "", Myth))
+  ) %>%
+  filter(!Myth %in% filler_myths)
+
+source_summary <- source_long %>%
+  group_by(Myth, Source) %>%
+  summarise(Count = n(), .groups = "drop") %>%
+  group_by(Myth) %>%
+  mutate(Percent = round(100 * Count / sum(Count), 1))
+
+ggplot(source_summary, aes(x = factor(Myth), y = Percent, fill = Source)) +
+  geom_bar(stat = "identity") +
+  labs(
+    title = "Source Distribution by Myth (Fillers Excluded)",
+    x = "Myth Number",
+    y = "Percentage",
+    fill = "Reported Source"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, size = 6))
+
+```
+
+## Most and Least Endorsed Myths by Source
+```{r most least by source}
+# Pivot certainty
+certainty_long <- df %>%
+  select(id, all_of(nonfiller_cols)) %>%
+  pivot_longer(-id, names_to = "Myth", values_to = "certainty") %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth)))
+
+# Pivot source
+source_cols <- grep("^Myth \\d+ source$", names(df), value = TRUE)
+source_long <- df %>%
+  select(id, all_of(source_cols)) %>%
+  pivot_longer(-id, names_to = "Myth", values_to = "Source") %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) source", "\\1", Myth)))
+
+# Join certainty + source
+long_data <- left_join(certainty_long, source_long, by = c("id", "Myth")) %>%
+  filter(!is.na(Source), certainty != 0)
+
+# Summarize: average endorsement × proportion from source
+summary_by_source <- long_data %>%
+  group_by(Myth, Source) %>%
+  summarise(
+    mean_endorsement = mean(certainty, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  ) %>%
+  group_by(Myth) %>%
+  mutate(
+    total = sum(n),
+    prop_source = n / total
+  ) %>%
+  ungroup()
+
+summary_by_source <- summary_by_source %>%
+  mutate(ItemKey = if_else(Myth %in% true_myths, "True", "False"))
+
+
+# Function to get top 10 myths per source
+get_top10 <- function(source_filter, high = TRUE, false_only = FALSE) {
+  filtered <- summary_by_source %>%
+    filter(Source == source_filter)
+  
+  if (false_only) {
+    filtered <- filtered %>% filter(ItemKey == "False")
+  }
+  
+  if (high) {
+    filtered %>% arrange(desc(mean_endorsement * prop_source)) %>% slice(1:10)
+  } else {
+    filtered %>% arrange(mean_endorsement * prop_source) %>% slice(1:10)
+  }
+}
+
+top10_class_high_all <- get_top10("In a class in high school or college", high = TRUE)
+top10_else_high_all  <- get_top10("Elsewhere", high = TRUE)
+top10_class_high_false <- get_top10("In a class in high school or college", high = TRUE, false_only = TRUE)
+top10_else_high_false  <- get_top10("Elsewhere", high = TRUE, false_only = TRUE)
+top10_class_low_all <- get_top10("In a class in high school or college", high = FALSE)
+top10_else_low_all  <- get_top10("Elsewhere", high = FALSE)
+top10_class_low_false <- get_top10("In a class in high school or college", high = FALSE, false_only = TRUE)
+top10_else_low_false  <- get_top10("Elsewhere", high = FALSE, false_only = TRUE)
+
+
+
+# View results
+knitr::kable(top10_class_high_all, caption = "Top 10 Most Endorsed Items (Class Source)")
+knitr::kable(top10_class_high_false, caption = "Top 10 Most Endorsed Misconceptions (Class Source)")
+knitr::kable(top10_else_high_all, caption = "Top 10 Most Endorsed Items (Elsewhere Source)")
+knitr::kable(top10_else_high_false, caption = "Top 10 Most Endorsed Misconceptions (Elsewhere Source)")
+
+knitr::kable(top10_class_low_all, caption = "Top 10 Least Endorsed Items (Class Source)")
+knitr::kable(top10_class_low_false, caption = "Top 10 Least Endorsed Misconceptions (Class Source)")
+knitr::kable(top10_else_low_all, caption = "Top 10 Least Endorsed Items (Elsewhere Source)")
+knitr::kable(top10_else_low_false, caption = "Top 10 Least Endorsed Misconceptions (Elsewhere Source)")
+
+
+
+
+```
+
+## Does accuracy vary by source (large dataset, undigestable as-is)
+```{r accuracy by source}
+# Pivot certainty and source into long format (non-fillers only)
+certainty_long <- df %>%
+  select(id, all_of(nonfiller_cols)) %>%
+  pivot_longer(-id, names_to = "Myth", values_to = "certainty") %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth)))
+
+source_cols <- grep("^Myth \\d+ source$", names(df), value = TRUE)
+source_long <- df %>%
+  select(id, all_of(source_cols)) %>%
+  pivot_longer(-id, names_to = "Myth", values_to = "source") %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) source", "\\1", Myth)))
+
+# Merge certainty and source
+long_df <- left_join(certainty_long, source_long, by = c("id", "Myth"))
+
+# Filter out IDK and compute accuracy (reverse-coded: accuracy = certainty < 0)
+long_df <- long_df %>%
+  filter(!is.na(certainty), certainty != 0) %>%
+  mutate(accuracy = ifelse(certainty < 0, 1, 0))
+
+# Accuracy rate by myth and source
+accuracy_summary <- long_df %>%
+  group_by(Myth, source) %>%
+  summarise(
+    N = n(),
+    AccuracyRate = mean(accuracy, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# View a sample
+accuracy_summary %>% filter(Myth %in% c(15, 45))
+```
+
+## Overall accuracy by source (with barplot and regression)
+```{r overall accuracy by source}
+# Aggregate across all myths
+overall_accuracy <- long_df %>%
+  filter(!is.na(source)) %>%
+  group_by(source) %>%
+  summarise(
+    N = n(),
+    MeanAccuracy = mean(accuracy),
+    .groups = "drop"
+  )
+
+# View table
+overall_accuracy
+
+# Plot
+ggplot(overall_accuracy, aes(x = source, y = MeanAccuracy, fill = source)) +
+  geom_col() +
+  labs(
+    title = "Mean Accuracy by Source (All Myths)",
+    x = "Reported Source",
+    y = "Accuracy (Proportion Correct)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+# Logistic regression: does source predict accuracy?
+long_df$source <- factor(long_df$source)
+model_source <- glm(accuracy ~ source, data = long_df, family = "binomial")
+summary(model_source)
+
+
+```
+
+# Psych Majors: Count and Average Psych Courses
+```{r psych majors}
+# Binary indicator for psych majors
+df <- df %>%
+  mutate(Is.Psych.Major = Major == "Psychology")
+
+# Count psych majors
+n_psych_majors <- sum(df$Is.Psych.Major, na.rm = TRUE)
+
+# Average number of psych courses (psych majors only)
+avg_courses_psych_majors <- df %>%
+  filter(Is.Psych.Major) %>%
+  summarise(Avg_Psych_Courses = mean(Num.psych.courses, na.rm = TRUE))
+
+# Top 10 majors by average psych courses
+major_course_summary <- df %>%
+  group_by(Major) %>%
+  summarise(
+    N = n(),
+    Avg_Psych_Courses = mean(Num.psych.courses, na.rm = TRUE)
+  ) %>%
+  arrange(desc(Avg_Psych_Courses)) %>%
+  filter(!is.na(Major)) %>%
+  slice_head(n = 10)
+
+# Outputs
+n_psych_majors
+avg_courses_psych_majors
+major_course_summary
+
+```
+```{r psych_major_endorsement, echo = FALSE, results = 'asis'}
+
+# Welch t-test
+t_test_majors <- t.test(mean_endorsement ~ Is.Psych.Major, data = df)
+
+
+# Cohen's d using formula interface (no t object)
+effect_size_majors <- effectsize::cohens_d(mean_endorsement ~ Is.Psych.Major, data = df)
+
+# Descriptive stats
+major_summary <- df %>%
+  group_by(Is.Psych.Major) %>%
+  summarise(
+    Mean = round(mean(mean_endorsement, na.rm = TRUE), 2),
+    SD   = round(sd(mean_endorsement, na.rm = TRUE), 2),
+    N    = n()
+  )
+
+# Output
+cat("## Welch t-test: Endorsement by Psychology Major Status\n\n")
+print(t_test_majors)
+
+cat("\n### Cohen's d\n\n")
+print(effect_size_majors)
+
+cat("\n### Descriptive Statistics\n\n")
+knitr::kable(major_summary, caption = "Table X. Misconception Endorsement by Psychology Major Status", format = "markdown")
+
+```
+# July 16 additions
+### Table addition
+```{r Myth-level summary table}
+# 1. Compute percent reporting “In a class…”
+class_source <- df %>%
+  select(matches("^Myth \\d+ source$")) %>%
+  pivot_longer(everything(), names_to = "Myth", values_to = "Source") %>%
+  mutate(
+    Myth = as.integer(gsub("Myth (\\d+) source", "\\1", Myth)),
+    # InClass = TRUE if participant reports learning myth in class
+    InClass = Source == "In a class in high school or college"
+  ) %>%
+  group_by(Myth) %>%
+  summarise(
+    Percent_Class_Source = round(mean(InClass, na.rm = TRUE) * 100, 1),
+    .groups = "drop"
+  )
+
+# 2. Derive per-myth accuracy and IDK% from certainty-coded responses
+#    (negative certainty = correct, positive certainty = incorrect, zero = IDK)
+myth_accuracy <- df %>%
+  select(id, matches("^Myth \\d+ certainty$")) %>%
+  pivot_longer(-id, names_to = "Myth", values_to = "certainty") %>%
+  mutate(
+    Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth)),
+    correct = ifelse(certainty < 0, 1, 0),
+    idk     = certainty == 0
+  ) %>%
+  group_by(Myth) %>%
+  summarise(
+    Mean_Accuracy = mean(correct, na.rm = TRUE),
+    SD_Accuracy   = sd(correct, na.rm = TRUE),
+    Percent_IDK   = round(mean(idk, na.rm = TRUE) * 100, 1),
+    .groups = "drop"
+  )
+
+# 3. Combine and print APA table
+myth_summary <- myth_accuracy %>%
+  left_join(class_source, by = "Myth") %>%
+  arrange(Myth)
+
+kable(
+  myth_summary,
+  format  = "pandoc",
+  digits  = c(2, 2, 2, 1, 1),
+  col.names = c("Myth", "M Accuracy", "SD Accuracy", "% IDK", "% In Class"),
+  caption = "Table X\nMyth-Level Summary: Mean Accuracy (SD), Percent IDK, and Percent Reporting Class as Source"
+) %>%
+  kable_styling(full_width = FALSE)
+```
+
+# Trying new mean
+```{r new mean}
+# 1. Compute percent reporting “In a class in high school or college”
+class_source <- df %>%
+  select(matches("^Myth [0-9]+ source$")) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Myth",
+    values_to = "Source"
+  ) %>%
+  mutate(
+    Myth = as.integer(gsub("Myth ([0-9]+) source", "\\1", Myth)),
+    InClass = Source == "In a class in high school or college"
+  ) %>%
+  group_by(Myth) %>%
+  summarise(
+    Percent_In_Class = round(mean(InClass, na.rm = TRUE) * 100, 1),
+    .groups = "drop"
+  )
+
+# 2. Compute per-myth mean response score (–3 to +3), SD, and % IDK
+myth_scores <- df %>%
+  select(id, matches("^Myth [0-9]+ certainty$")) %>%
+  pivot_longer(
+    cols = -id,
+    names_to = "Myth",
+    values_to = "response"
+  ) %>%
+  mutate(
+    Myth = as.integer(gsub("Myth ([0-9]+) certainty", "\\1", Myth)),
+    IDK = response == 0
+  ) %>%
+  group_by(Myth) %>%
+  summarise(
+    Mean_Score  = round(mean(response, na.rm = TRUE), 2),
+    SD_Score    = round(sd(response, na.rm = TRUE), 2),
+    Percent_IDK = round(mean(IDK, na.rm = TRUE) * 100, 1),
+    .groups = "drop"
+  )
+
+# 3. Combine results and render APA-style table
+myth_summary <- myth_scores %>%
+  left_join(class_source, by = "Myth") %>%
+  arrange(Myth)
+
+kable(
+  myth_summary,
+  format    = "pandoc",
+  col.names = c("Myth", "M Score", "SD Score", "% IDK", "% In Class"),
+  caption   = "Table X\nMyth-Level Summary: Mean Response Score (SD), Percent IDK, and Percent Reporting Class as Source"
+) %>%
+  kable_styling(full_width = FALSE)
+```
+
+# July 23 additions
+```{r table demographics by college}
+
+# Clean and recode Gender and Race
+df <- df %>%
+  mutate(
+    Gender = str_trim(str_to_title(Gender)),
+    Race = str_trim(str_to_title(Race)),
+    Gender_Coded = dplyr::recode(Gender,
+      "Female" = "F", "Male" = "M", "Non-Binary" = "NB", "Nonbinary" = "NB",
+      "Other" = "O", "Prefer Not To Say" = "O", .default = NA_character_
+    ),
+    Race_Coded = dplyr::recode(Race,
+      "White/Caucasian/European American" = "W",
+      "Black/African American" = "B",
+      "Asian/Asian American" = "A",
+      "Multi-Racial" = "M",
+      "Some Other Race" = "O",
+      "American Indian/Alaska Native" = "O",
+      "Native Hawaiian/Pacific Islander" = "O",
+      "Prefer Not To Say" = "O",
+      .default = NA_character_
+    )
+  )
+
+# Summarize by CollegeName
+table1 <- df %>%
+  group_by(CollegeName) %>%
+  summarise(
+    N = n(),
+    GPA = sprintf("%.2f (%.2f)", mean(GPA, na.rm = TRUE), sd(GPA, na.rm = TRUE)),
+    Gender = paste(
+      sum(Gender_Coded == "M", na.rm = TRUE), "/",
+      sum(Gender_Coded == "F", na.rm = TRUE), "/",
+      sum(Gender_Coded == "NB", na.rm = TRUE), "/",
+      sum(Gender_Coded == "O", na.rm = TRUE), sep = ""
+    ),
+    Race = paste(
+      sum(Race_Coded == "W", na.rm = TRUE), "/",
+      sum(Race_Coded == "B", na.rm = TRUE), "/",
+      sum(Race_Coded == "A", na.rm = TRUE), "/",
+      sum(Race_Coded == "M", na.rm = TRUE), "/",
+      sum(Race_Coded == "O", na.rm = TRUE), sep = ""
+    ),
+    .groups = "drop"
+  )
+
+# Add "All Institutions" row
+all_row <- df %>%
+  summarise(
+    CollegeName = "All Institutions",
+    N = n(),
+    GPA = sprintf("%.2f (%.2f)", mean(GPA, na.rm = TRUE), sd(GPA, na.rm = TRUE)),
+    Gender = paste(
+      sum(Gender_Coded == "M", na.rm = TRUE), "/",
+      sum(Gender_Coded == "F", na.rm = TRUE), "/",
+      sum(Gender_Coded == "NB", na.rm = TRUE), "/",
+      sum(Gender_Coded == "O", na.rm = TRUE), sep = ""
+    ),
+    Race = paste(
+      sum(Race_Coded == "W", na.rm = TRUE), "/",
+      sum(Race_Coded == "B", na.rm = TRUE), "/",
+      sum(Race_Coded == "A", na.rm = TRUE), "/",
+      sum(Race_Coded == "M", na.rm = TRUE), "/",
+      sum(Race_Coded == "O", na.rm = TRUE), sep = ""
+    )
+  )
+
+# Bind rows together
+table1 <- bind_rows(table1, all_row)
+
+# Display table
+kable(
+  table1,
+  col.names = c("Institution", "N", "GPA M (SD)", "Gender (M/F/NB/O)", "Race (W/B/A/M/O)"),
+  caption = "Table 1. Descriptive characteristics of participants at each institution."
+)
+```
+# Sept 5 additions
+```{r Table 3 redesign}
+library(dplyr)
+library(tidyr)
+library(kableExtra)
+
+# 1) Filter to non-filler myths with valid certainty
+lc <- long_certainty %>%
+  filter(!Myth %in% filler_myths, !is.na(certainty))
+
+# 2) Per-myth stats across subgroups
+myth_group_stats <- lc %>%
+  group_by(Myth) %>%
+  summarise(
+    Total = sprintf("%.2f (%.2f)", mean(certainty, na.rm = TRUE), sd(certainty, na.rm = TRUE)),
+    `Psych Majors` = sprintf("%.2f (%.2f)", mean(certainty[Is.Psych.Major == TRUE],  na.rm = TRUE),
+                                            sd(certainty[Is.Psych.Major == TRUE],   na.rm = TRUE)),
+    `Non-Psych Majors` = sprintf("%.2f (%.2f)", mean(certainty[Is.Psych.Major == FALSE], na.rm = TRUE),
+                                                sd(certainty[Is.Psych.Major == FALSE],  na.rm = TRUE)),
+    `No Exposure`   = sprintf("%.2f (%.2f)", mean(certainty[Psych_Exposure == "No Exposure"],   na.rm = TRUE),
+                                              sd(certainty[Psych_Exposure == "No Exposure"],    na.rm = TRUE)),
+    `Some Exposure` = sprintf("%.2f (%.2f)", mean(certainty[Psych_Exposure == "Some Exposure"], na.rm = TRUE),
+                                              sd(certainty[Psych_Exposure == "Some Exposure"],  na.rm = TRUE)),
+    `High Exposure` = sprintf("%.2f (%.2f)", mean(certainty[Psych_Exposure == "High Exposure"], na.rm = TRUE),
+                                              sd(certainty[Psych_Exposure == "High Exposure"],  na.rm = TRUE)),
+    .groups = "drop"
+  )
+
+# 3) Join with brief titles (if you have myths_text in scope)
+myth_table <- myth_group_stats %>%
+  left_join(myths_text, by = "Myth") %>%
+  rename(Title = Brief_Title) %>%
+  select(Myth, Title, Total, `Psych Majors`, `Non-Psych Majors`,
+         `No Exposure`, `Some Exposure`, `High Exposure`) %>%
+  arrange(Myth)
+
+# 4) Overall row using raw lc values
+overall_row <- tibble(
+  Myth  = "Overall",
+  Title = "Average across all non-filler items",
+  Total = sprintf("%.2f (%.2f)", mean(lc$certainty, na.rm = TRUE), sd(lc$certainty, na.rm = TRUE)),
+  `Psych Majors` = {
+    v <- lc$certainty[lc$Is.Psych.Major == TRUE]
+    sprintf("%.2f (%.2f)", mean(v, na.rm = TRUE), sd(v, na.rm = TRUE))
+  },
+  `Non-Psych Majors` = {
+    v <- lc$certainty[lc$Is.Psych.Major == FALSE]
+    sprintf("%.2f (%.2f)", mean(v, na.rm = TRUE), sd(v, na.rm = TRUE))
+  },
+  `No Exposure` = {
+    v <- lc$certainty[lc$Psych_Exposure == "No Exposure"]
+    sprintf("%.2f (%.2f)", mean(v, na.rm = TRUE), sd(v, na.rm = TRUE))
+  },
+  `Some Exposure` = {
+    v <- lc$certainty[lc$Psych_Exposure == "Some Exposure"]
+    sprintf("%.2f (%.2f)", mean(v, na.rm = TRUE), sd(v, na.rm = TRUE))
+  },
+  `High Exposure` = {
+    v <- lc$certainty[lc$Psych_Exposure == "High Exposure"]
+    sprintf("%.2f (%.2f)", mean(v, na.rm = TRUE), sd(v, na.rm = TRUE))
+  }
+)
+
+# Ensure both frames have identical column types (Myth must be character)
+myth_table_fixed <- myth_table %>%
+  mutate(Myth = as.character(Myth)) %>%
+  select(Myth, Title, Total, `Psych Majors`, `Non-Psych Majors`,
+         `No Exposure`, `Some Exposure`, `High Exposure`)
+
+overall_row_fixed <- overall_row %>%
+  mutate(Myth = as.character(Myth)) %>%
+  select(Myth, Title, Total, `Psych Majors`, `Non-Psych Majors`,
+         `No Exposure`, `Some Exposure`, `High Exposure`)
+
+# Extract the numeric mean from "Total" for ordering
+myth_table_fixed <- myth_table_fixed %>%
+  mutate(Total_Mean = as.numeric(sub(" .*", "", Total))) %>%
+  arrange(desc(Total_Mean)) %>%
+  select(-Total_Mean)
+
+# Bind with overall row (kept at bottom)
+final_table <- bind_rows(myth_table_fixed, overall_row_fixed)
+
+kable(
+  final_table,
+  caption = "Mean endorsement scores (SDs) by myth, psychology major status, and psychology course exposure, ordered by overall mean endorsement."
+) %>%
+  kable_styling(full_width = FALSE, font_size = 11)
+```
+```{r apparently i need this for the next one}
+# REQUIREMENTS:
+# - Your main data frame is named df
+# - Item columns are exactly like "Myth 1 certainty", "Myth 2 certainty", ...
+# - Course count column is Num.psych.courses (numeric)
+# - We build Psych_Exposure: No (0), Some (1–2), High (3+)
+
+library(dplyr)
+library(tidyr)
+library(stringr)
+library(forcats)
+
+stopifnot(exists("df"))
+stopifnot("Num.psych.courses" %in% names(df))
+stopifnot(is.numeric(df$Num.psych.courses))
+
+# Exposure factor (No / Some / High)
+df <- df %>%
+  mutate(
+    Psych_Exposure = case_when(
+      Num.psych.courses >= 3 ~ "High",
+      Num.psych.courses >= 1 ~ "Some",
+      TRUE ~ "No"
+    ),
+    Psych_Exposure = factor(Psych_Exposure, levels = c("No","Some","High"))
+  )
+
+# Identify myth certainty columns (strict pattern)
+myth_cols <- names(df)[stringr::str_detect(names(df), "^Myth\\s*\\d+\\s+certainty$")]
+if (length(myth_cols) == 0) stop("No columns matching '^Myth \\d+ certainty$' were found.")
+
+# Long data: one row per participant × myth
+df_long <- df %>%
+  pivot_longer(
+    cols = all_of(myth_cols),
+    names_to = "Myth_col",
+    values_to = "endorsement"   # your certainty scale serves as endorsement
+  ) %>%
+  mutate(
+    Myth = as.integer(str_extract(Myth_col, "\\d+"))
+  ) %>%
+  select(Myth, Psych_Exposure, endorsement)
+```
+New Table 3 9/26
+```{r Table 3 again}
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(stringr)
+  library(purrr)
+  library(broom)
+  library(car)
+  library(tibble)
+})
+
+# Step 1: Prepare factor variables with CORRECT levels
+df_local <- df %>%
+  mutate(
+    ExposureFactor = factor(Psych_Exposure,
+                            levels = c("No", "Some", "High"),
+                            ordered = TRUE),
+    MajorFactor = factor(ifelse(Is.Psych.Major, "Major", "Nonmajor"),
+                         levels = c("Nonmajor", "Major")),
+    ExposureNum = as.numeric(ExposureFactor) - 1
+  )
+
+# Step 2: Identify myth columns
+myth_cols <- names(df_local)[str_detect(names(df_local), "^Myth \\d+ certainty$")]
+myth_nums <- as.integer(str_extract(myth_cols, "\\d+"))
+
+# Step 3: Loop over myths and run models
+results <- map2_dfr(myth_cols, myth_nums, function(colname, myth_num) {
+  df_item <- df_local %>%
+    select(endorse = all_of(colname), ExposureFactor, ExposureNum, MajorFactor) %>%
+    filter(!is.na(endorse))
+
+  if (n_distinct(df_item$ExposureFactor) < 2 || n_distinct(df_item$MajorFactor) < 2) {
+    return(tibble(
+      Myth = myth_num,
+      p_exposure_main = NA_real_,
+      p_exposure_by_major = NA_real_,
+      slope_int_est = NA_real_,
+      p_slope_int = NA_real_
+    ))
+  }
+
+  # Two-way ANOVA
+  anova_model <- lm(endorse ~ ExposureFactor * MajorFactor, data = df_item)
+  anova_table <- Anova(anova_model, type = 2)
+
+  p_exp_main <- anova_table["ExposureFactor", "Pr(>F)"]
+  p_exp_by_major <- anova_table["ExposureFactor:MajorFactor", "Pr(>F)"]
+
+  # Linear trend model
+  trend_model <- lm(endorse ~ ExposureNum * MajorFactor, data = df_item)
+  trend_coef <- tidy(trend_model)
+  slope_row <- trend_coef %>% filter(term == "ExposureNum:MajorFactorMajor")
+
+  slope_est <- slope_row$estimate
+  p_slope <- slope_row$p.value
+
+  tibble(
+    Myth = myth_num,
+    p_exposure_main = p_exp_main,
+    p_exposure_by_major = p_exp_by_major,
+    slope_int_est = slope_est,
+    p_slope_int = p_slope
+  )
+})
+
+# Step 4: FDR correction
+results <- results %>%
+  mutate(
+    p_exposure_main_FDR = p.adjust(p_exposure_main, method = "fdr"),
+    p_exposure_by_major_FDR = p.adjust(p_exposure_by_major, method = "fdr"),
+    p_slope_int_FDR = p.adjust(p_slope_int, method = "fdr")
+  )
+
+# Step 5: Add marker column
+results <- results %>%
+  mutate(
+    markers = case_when(
+      p_exposure_by_major_FDR < 0.05 ~ "***",
+      p_slope_int_FDR < 0.05 & slope_int_est < 0 ~ "**",
+      p_exposure_main_FDR < 0.05 ~ "*",
+      TRUE ~ ""
+    )
+  ) %>%
+  arrange(Myth)
+
+# Step 6: Output table
+knitr::kable(results, digits = 4,
+             caption = "ANOVA and Trend Results for Endorsement by Exposure and Major")
+```
+```{r new Table 2}
+library(dplyr)
+library(tidyr)
+library(knitr)
+
+# Start with long format: Myth, Gender, Race, School.year, Psych_Exposure, Score
+long_myths <- df %>%
+  select(Response.ID, Gender, Race, School.year, Psych_Exposure, all_of(nonfiller_cols)) %>%
+  pivot_longer(
+    cols = all_of(nonfiller_cols),
+    names_to = "Myth",
+    values_to = "Score"
+  ) %>%
+  filter(Score != 0) %>%  # Remove IDK
+  mutate(
+    Myth = gsub("[^0-9]", "", Myth),  # Clean up myth number
+    Gender = case_when(
+      Gender == "Male" ~ "M",
+      Gender == "Female" ~ "F",
+      Gender == "Non-binary" ~ "NB",
+      Gender %in% c("Other", "Prefer not to say") ~ "O",
+      TRUE ~ "O"
+    ),
+    Race = case_when(
+      Race == "White/Caucasian/European American" ~ "W",
+      Race == "Black/African American" ~ "B",
+      Race == "Asian/Asian American" ~ "A",
+      Race == "Multi-racial" ~ "M",
+      TRUE ~ "O"
+    ),
+    Year = case_when(
+      School.year == "First-year student/Freshman" ~ "1",
+      School.year == "Second-year/Sophomore" ~ "2",
+      School.year == "Third-year student/Junior" ~ "3",
+      School.year == "Fourth-year student/Senior" ~ "4",
+      School.year == "Fifth-year or beyond" ~ "5+",
+      TRUE ~ NA_character_
+    )
+  )
+
+# Helper function to calculate mean per myth and group, then paste values
+get_group_column <- function(df, group_var, levels_expected) {
+  df %>%
+    group_by(Myth, .data[[group_var]]) %>%
+    dplyr::summarize(m = round(mean(Score, na.rm = TRUE), 2), .groups = "drop") %>%
+    tidyr::pivot_wider(names_from = all_of(group_var), values_from = m) %>%
+    # Ensure all expected group columns are present, add NA if missing
+    {
+      missing_cols <- setdiff(levels_expected, names(.))
+      if (length(missing_cols) > 0) {
+        for (col in missing_cols) {
+          .[[col]] <- NA_real_
+        }
+      }
+      .
+    } %>%
+    # Reorder to match expected levels
+    select(Myth, all_of(levels_expected)) %>%
+    # Paste values together
+    mutate(GroupString = do.call(paste, c(across(all_of(levels_expected)), sep = " / "))) %>%
+    select(Myth, GroupString)
+}
+
+
+
+# Run for each grouping
+gender_vals <- get_group_column(long_myths, "Gender", c("M", "F", "NB", "O")) %>% rename(Gender = GroupString)
+race_vals   <- get_group_column(long_myths, "Race",   c("W", "B", "A", "M", "O")) %>% rename(Race = GroupString)
+year_vals   <- get_group_column(long_myths, "Year",   c("1", "2", "3", "4", "5+")) %>% rename(Year = GroupString)
+exposure_vals <- get_group_column(long_myths, "Psych_Exposure", c("No Exposure", "Some Exposure", "High Exposure")) %>% 
+  rename(Exposure = GroupString)
+
+# Merge into one big table
+table2 <- gender_vals %>%
+  left_join(race_vals, by = "Myth") %>%
+  left_join(year_vals, by = "Myth") %>%
+  left_join(exposure_vals, by = "Myth") %>%
+  arrange(as.numeric(Myth))
+
+# Show table
+kable(table2, caption = "Table 2. Mean Endorsement Score per Myth by Demographic Group")
+```

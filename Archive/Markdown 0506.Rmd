@@ -1,0 +1,1208 @@
+---
+title: "Clean and reordered Myths"
+author: "Jennifer McGee"
+date: "2025-05-12"
+output: html_document
+---
+## Introduction
+
+This version of the analysis reverse-codes all verified **true myths** so that higher positive certainty scores uniformly reflect **greater endorsement of false beliefs**. This simplifies scoring and interpretation for our goal: understanding why people hold onto psychological misconceptions.
+
+## Load Packages and Data
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(emmeans)
+library(tidyr)
+
+# Load data (if not already loaded)
+df <- readRDS("MarchCleaned.rds")
+df$id <- seq_len(nrow(df))  # Add participant ID
+
+#hide code from output
+knitr::opts_chunk$set(echo = FALSE)
+```
+## Helper functions
+```{r helper functions}
+summarize_by_group <- function(data, group_var, outcome_var) {
+  data %>%
+    group_by({{ group_var }}) %>%
+    summarise(
+      Mean = mean({{ outcome_var }}, na.rm = TRUE),
+      SD = sd({{ outcome_var }}, na.rm = TRUE),
+      N = n(),
+      .groups = "drop"
+    )
+}
+
+run_anova <- function(data, outcome_var, group_var) {
+  outcome <- deparse(substitute(outcome_var))
+  group <- deparse(substitute(group_var))
+  aov(formula = as.formula(paste(outcome, "~", group)), data = data)
+}
+
+run_linear_model <- function(data, outcome) {
+  lm(
+    formula = as.formula(paste(outcome, "~ Psych_Exposure + Gender + Race + GPA + Age + Num.psych.courses")),
+    data = data
+  )
+}
+```
+## Define Exposure Groups
+```{r exposure groups setup}
+
+cat("
+### How Psychology Exposure Was Coded
+
+Participants were assigned to one of five mutually exclusive groups based on their declared major and number of psychology courses completed:
+
+- **Psych Major**: Psychology majors who reported taking **3 or more psychology courses**
+- **Neuro Major**: Neuroscience majors with **3 or more psychology courses**
+- **High Exposure**: Non-psych/neuro majors with **3 or more psychology courses**
+- **Some Exposure**: Participants with **1–2 psychology courses**, regardless of major
+- **No Exposure**: Participants with **0 psychology courses**
+
+This system ensures that each participant is categorized based on both formal academic path and actual exposure to psychology coursework, without overlap between groups.
+")
+df <- df %>%
+  mutate(Psych_Exposure = case_when(
+    Major == "Psychology" & Num.psych.courses >= 3 ~ "Psych Major",
+    Major == "Neuroscience" & Num.psych.courses >= 3 ~ "Neuro Major",
+    Num.psych.courses >= 3 ~ "High Exposure",
+    Num.psych.courses >= 1 ~ "Some Exposure",
+    TRUE ~ "No Exposure"
+  ))
+```
+##Mapping myths to topics (needs reviewing/editing)
+```{r myths to topics needs review}
+library(tibble)
+library(dplyr)
+
+# Learning & Memory
+learning <- tribble(
+  ~Myth, ~Topic, ~Description,
+  3, "Learning & Memory", "Stick with your first multiple-choice answer",
+  8, "Learning & Memory", "Memory works like a video recorder",
+  15, "Learning & Memory", "Learning styles improve education",
+  33, "Learning & Memory", "Rewards increase enjoyment of fun activities",
+  34, "Learning & Memory", "Cramming works better than spacing",
+  58, "Learning & Memory", "Implanted memories are as vivid as real ones",
+  61, "Learning & Memory", "Negative reinforcement means punishment",
+  67, "Learning & Memory", "Photographic memory more common in adults",
+  69, "Learning & Memory", "Re-reading is better than self-testing"
+)
+
+# Abnormal / Clinical
+abnormal <- tribble(
+  ~Myth, ~Topic, ~Description,
+  2, "Abnormal / Clinical", "Crack babies have serious neurological issues",
+  7, "Abnormal / Clinical", "Mental illness = character flaws",
+  9, "Abnormal / Clinical", "Abused kids forget trauma by adulthood",
+  10, "Abnormal / Clinical", "Hypnosis helps recover forgotten memories",
+  20, "Abnormal / Clinical", "Schizophrenia = split personalities",
+  21, "Abnormal / Clinical", "Suicidal individuals don’t give warnings",
+  23, "Abnormal / Clinical", "Suicide more common in teens than elderly",
+  25, "Abnormal / Clinical", "Psychotherapy must explore childhood",
+  26, "Abnormal / Clinical", "ECT is unsafe",
+  38, "Abnormal / Clinical", "People with mental illness are violent",
+  40, "Abnormal / Clinical", "Hypnosis can make you commit crimes",
+  44, "Abnormal / Clinical", "Low self-esteem causes psychological issues",
+  47, "Abnormal / Clinical", "Abuse survivors can’t function normally",
+  49, "Abnormal / Clinical", "AI less accurate than clinical psychologists",
+  51, "Abnormal / Clinical", "Most terrorists are mentally ill",
+  55, "Abnormal / Clinical", "Exposure therapy is not effective",
+  56, "Abnormal / Clinical", "People with autism can’t function in society",
+  59, "Abnormal / Clinical", "Identical twin = guaranteed schizophrenia",
+  64, "Abnormal / Clinical", "Creativity linked to mental illness"
+)
+
+# Developmental
+developmental <- tribble(
+  ~Myth, ~Topic, ~Description,
+  13, "Developmental", "Bonding requires immediate post-birth contact",
+  14, "Developmental", "Attachment is based on feeding",
+  18, "Developmental", "Siblings raised similarly = same personality",
+  31, "Developmental", "Most elderly are lonely",
+  35, "Developmental", "Stimulating babies boosts intelligence",
+  36, "Developmental", "Sex differences in behavior exist at birth",
+  50, "Developmental", "Midlife crisis is common and stressful",
+  71, "Developmental", "Fetuses recognize their mother’s voice"
+)
+
+# Neuroscience / Biological / Sensation / Perception
+neuro <- tribble(
+  ~Myth, ~Topic, ~Description,
+  4, "Neuro/Bio/Sensation", "Taste zones on tongue",
+  6, "Neuro/Bio/Sensation", "Sleep learning is effective",
+  12, "Neuro/Bio/Sensation", "Sugar causes hyperactivity",
+  16, "Neuro/Bio/Sensation", "Polygraph is accurate",
+  29, "Neuro/Bio/Sensation", "We use only 10% of our brains",
+  37, "Neuro/Bio/Sensation", "Full moon affects psychiatric episodes",
+  39, "Neuro/Bio/Sensation", "Waking a sleepwalker is dangerous",
+  43, "Neuro/Bio/Sensation", "Eyes emit light",
+  54, "Neuro/Bio/Sensation", "Teen risk = immature frontal lobe",
+  57, "Neuro/Bio/Sensation", "Adult brains can’t grow new neurons",
+  68, "Neuro/Bio/Sensation", "Jet lag equally intense both directions"
+)
+
+# Social Psychology
+social <- tribble(
+  ~Myth, ~Topic, ~Description,
+  1, "Social Psychology", "Subliminal messages influence buying",
+  27, "Social Psychology", "Opposites attract",
+  28, "Social Psychology", "More people = more likely to help",
+  48, "Social Psychology", "Men and women communicate differently",
+  60, "Social Psychology", "People behave badly in crowds"
+)
+
+# Personality / Creativity
+personality <- tribble(
+  ~Myth, ~Topic, ~Description,
+  17, "Personality / Creativity", "Introvert vs extrovert types"
+)
+
+# Cognitive / Language / Intelligence
+cognitive <- tribble(
+  ~Myth, ~Topic, ~Description,
+  30, "Cognitive / Language / Intelligence", "Left- and right-brained people",
+  32, "Cognitive / Language / Intelligence", "Adults memorize better than children",
+  41, "Cognitive / Language / Intelligence", "IQ tests are biased",
+  46, "Cognitive / Language / Intelligence", "Happiness depends on external circumstances",
+  52, "Cognitive / Language / Intelligence", "Psychologists can predict recidivism",
+  53, "Cognitive / Language / Intelligence", "Sexual orientation is a choice",
+  66, "Cognitive / Language / Intelligence", "Not everyone dreams",
+  72, "Cognitive / Language / Intelligence", "Language is learned via reinforcement"
+)
+
+# General Misconceptions / Methods / Pop Psychology
+general <- tribble(
+  ~Myth, ~Topic, ~Description,
+  5, "General Misconceptions", "ESP is real",
+  11, "General Misconceptions", "Confident eyewitnesses are accurate",
+  19, "General Misconceptions", "Astrology reveals personality",
+  22, "General Misconceptions", "Profiling helps solve crimes",
+  24, "General Misconceptions", "Insanity defense usually succeeds",
+  45, "General Misconceptions", "Confessions = guilt",
+  62, "General Misconceptions", "Vaccines cause autism"
+)
+
+# Combine all into one data frame
+myth_topics <- bind_rows(
+  learning, abnormal, developmental, neuro, social, personality, cognitive, general
+)
+```
+##Rebuild long-format data with IDK
+```{r long_with_idk} 
+# Identify certainty columns
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+
+# Ensure participant ID exists
+df$id <- seq_len(nrow(df))
+
+# Rebuild long-format data with all necessary joins
+long_with_idk <- df %>%
+  select(id, all_of(certainty_cols)) %>%
+  pivot_longer(
+    cols = -id,
+    names_to = "Myth",
+    values_to = "certainty"
+  ) %>%
+  mutate(
+    Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth))
+  ) %>%
+  left_join(myth_topics, by = "Myth") %>%
+  left_join(df %>% select(id, Psych_Exposure, Gender, Race, GPA, Age, Num.psych.courses), by = "id")
+```
+
+## fixing something
+```{r fixing long with idk somehow}
+stopifnot(all(c("Topic", "Psych_Exposure", "certainty") %in% names(long_with_idk)))
+```
+## Create Participant Level Summary
+```{r participant level summary}
+participant_summary <- long_with_idk %>%
+  group_by(id) %>%
+  summarise(
+    mean_endorsement = mean(certainty[certainty != 0], na.rm = TRUE),
+    accuracy = mean(certainty[certainty != 0] < 0, na.rm = TRUE),
+    idk_percent = mean(certainty == 0, na.rm = TRUE)
+  ) %>%
+  left_join(df %>% select(id, Psych_Exposure, Gender, Race, GPA, Age, Num.psych.courses), by = "id")
+```
+## Participant Demographics
+```{r define-demographic-table, include=FALSE}
+demographic_table <- function(var) {
+  tab <- table(df[[var]], useNA = "ifany")
+  pct <- round(100 * prop.table(tab), 2)
+  df_out <- data.frame(
+    Category = names(tab),
+    Count = as.integer(tab),
+    Percentage = pct
+  )
+  rownames(df_out) <- NULL
+  return(df_out)
+}
+```
+### Gender
+```{r gender-table}
+knitr::kable(demographic_table("Gender"), caption = "Gender Table")
+```
+
+### Race
+```{r race-table}
+knitr::kable(demographic_table("Race"), caption = "Race Table")
+```
+
+### Hispanic Identity
+```{r hispanic-table}
+knitr::kable(demographic_table("Hispanic"), caption = "Hispanic Identity Table")
+```
+
+### College Name
+```{r college-table}
+knitr::kable(demographic_table("CollegeName"), caption = "College Name Table")
+```
+
+### School Year
+```{r schoolyear-table}
+knitr::kable(
+  demographic_table("School.year"),
+  caption = "School Year Table",
+  align = c("l", "r", "r")
+)
+```
+## Compute Mean Endorsement per Participant (Excl. Fillers & IDKs)
+```{r define-mean-endorsement}
+# Identify non-filler certainty columns
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+# Compute average endorsement (excluding IDK / 0)
+df$mean_endorsement <- apply(df[nonfiller_cols], 1, function(x) {
+  mean(x[x != 0], na.rm = TRUE)
+})
+```
+
+
+## Summary Statistics: Psych Courses, GPA, and Age
+```{r summary-stats}
+get_summary_stats <- function(var) {
+  values <- df[[var]]
+  data.frame(
+    Variable = var,
+    Mean = round(mean(values, na.rm = TRUE), 2),
+    SD = round(sd(values, na.rm = TRUE), 2),
+    Min = round(min(values, na.rm = TRUE), 2),
+    Max = round(max(values, na.rm = TRUE), 2),
+    Missing = sum(is.na(values))
+  )
+}
+
+summary_table <- rbind(
+  get_summary_stats("Num.psych.courses"),
+  get_summary_stats("GPA"),
+  get_summary_stats("Age")
+)
+
+knitr::kable(summary_table, caption = "Summary Statistics for Key Variables")
+```
+
+## Reverse-Code Verified True Myths
+```{r reverse-code-true-myths}
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54, 55, 56, 57, 58, 60)
+
+for (myth in true_myths) {
+  col <- paste0("Myth ", myth, " certainty")
+  if (col %in% names(df)) {
+    df[[col]] <- -1 * df[[col]]
+  }
+}
+```
+
+## Filler Myth Analysis
+```{r filler-analysis}
+filler_myths <- c(63, 65, 70, 73, 74, 75, 76, 77, 78, 79, 80)
+true_fillers <- c(63, 75, 78, 79, 80)
+correct_answers <- filler_myths %in% true_fillers
+
+filler_results <- data.frame(
+  Myth = filler_myths,
+  Accuracy = NA,
+  Avg_Certainty = NA,
+  IDK_Count = NA,
+  IDK_Percentage = NA
+)
+
+for (i in seq_along(filler_myths)) {
+  col <- paste0("Myth ", filler_myths[i], " certainty")
+  if (col %in% colnames(df)) {
+    responses <- df[[col]]
+    valid <- responses[!is.na(responses)]
+    idk_count <- sum(valid == 0)
+    idk_pct <- round(100 * idk_count / length(valid), 2)
+    filtered <- valid[valid != 0]
+
+    correct <- if (correct_answers[i]) {
+      sum(filtered > 0)
+    } else {
+      sum(filtered < 0)
+    }
+    total_valid <- length(filtered)
+    accuracy <- ifelse(total_valid > 0, round(100 * correct / total_valid, 2), NA)
+    avg_certainty <- round(mean(filtered, na.rm = TRUE), 2)
+
+    filler_results$Accuracy[i] <- accuracy
+    filler_results$Avg_Certainty[i] <- avg_certainty
+    filler_results$IDK_Count[i] <- idk_count
+    filler_results$IDK_Percentage[i] <- idk_pct
+  }
+}
+
+knitr::kable(filler_results, caption = "Filler Myths: Accuracy, Certainty, and IDK Rates")
+```
+
+## Myth-Level Summary Table
+```{r myth-summary}
+all_myths <- 1:80
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_myths <- setdiff(all_myths, filler_myths)
+
+myth_results <- data.frame(
+  Myth = nonfiller_myths,
+  EndorsementRate = NA,
+  Avg_Certainty = NA,
+  IDK_Count = NA,
+  IDK_Percentage = NA
+)
+
+for (myth in nonfiller_myths) {
+  col <- paste0("Myth ", myth, " certainty")
+  if (col %in% names(df)) {
+    responses <- df[[col]]
+    valid <- responses[!is.na(responses)]
+    idk_count <- sum(valid == 0)
+    idk_pct <- round(100 * idk_count / length(valid), 2)
+    directional <- valid[valid != 0]
+    endorsement <- sum(directional > 0)
+    rate <- round(100 * endorsement / length(directional), 2)
+    avg_certainty <- round(mean(directional, na.rm = TRUE), 2)
+
+    myth_results$EndorsementRate[myth_results$Myth == myth] <- rate
+    myth_results$Avg_Certainty[myth_results$Myth == myth] <- avg_certainty
+    myth_results$IDK_Count[myth_results$Myth == myth] <- idk_count
+    myth_results$IDK_Percentage[myth_results$Myth == myth] <- idk_pct
+  }
+}
+
+knitr::kable(myth_results, caption = "Myth-Level Summary (Reverse-Coded)")
+```
+
+## Top 10 Most Endorsed Myths
+```{r top-endorsed}
+myth_results %>%
+  arrange(desc(EndorsementRate)) %>%
+  slice(1:10) %>%
+  knitr::kable(caption = "Top 10 Most Endorsed Myths")
+```
+
+## Top 10 Least Endorsed Myths
+```{r bottom-endorsed}
+myth_results %>%
+  arrange(EndorsementRate) %>%
+  slice(1:10) %>%
+  knitr::kable(caption = "Top 10 Least Endorsed Myths")
+```
+
+## Top 10 Most Confidently Endorsed Myths
+```{r top-confident}
+myth_results %>%
+  arrange(desc(Avg_Certainty)) %>%
+  slice(1:10) %>%
+  knitr::kable(caption = "Top 10 Most Confidently Endorsed Myths")
+```
+
+## Top 10 Myths with Highest IDK Percentage
+```{r top-idk-percentage}
+myth_results %>%
+  arrange(desc(IDK_Percentage)) %>%
+  slice(1:10) %>%
+  knitr::kable(caption = "Top 10 Myths with Highest IDK Percentage")
+```
+
+## Average Participant Endorsement Score
+```{r avg-endorsement}
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+df$mean_endorsement <- apply(df[nonfiller_cols], 1, function(x) {
+  mean(x[x != 0], na.rm = TRUE)
+})
+
+mean(df$mean_endorsement, na.rm = TRUE)
+```
+
+## Histogram of Endorsement Scores
+```{r endorsement-histogram}
+ggplot(df, aes(x = mean_endorsement)) +
+  geom_histogram(binwidth = 0.25, fill = "steelblue", color = "white") +
+  labs(
+    title = "Distribution of Endorsement Scores",
+    x = "Average Endorsement (Excl. Fillers, IDK)",
+    y = "Number of Participants"
+  ) +
+  theme_minimal()
+```
+
+## Endorsement by Psychology Course Experience
+```{r endorsement-by-course-group}
+# Group into 0–2 vs. 3+ psych courses
+df$psych_group <- ifelse(df$Num.psych.courses <= 2, "0–2 Courses", "3+ Courses")
+
+ggplot(na.omit(df), aes(x = mean_endorsement, fill = psych_group)) +
+  geom_histogram(binwidth = 0.25, position = "identity", alpha = 0.6, color = "white") +
+  labs(
+    title = "Endorsement Scores by Psychology Course Experience",
+    x = "Average Endorsement (Excl. Fillers, IDK)",
+    y = "Number of Participants",
+    fill = "Psych Courses"
+  ) +
+  theme_minimal()
+
+# Compare group means
+t.test(mean_endorsement ~ psych_group, data = df)
+```
+
+## Average Number of "I Don't Know" Responses per Participant
+```{r average-idk-count}
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\1", certainty_cols))
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+df$num_idk_nonfillers <- rowSums(df[nonfiller_cols] == 0, na.rm = TRUE)
+mean(df$num_idk_nonfillers, na.rm = TRUE)
+```
+
+## Prepare Certainty and IDK Percentage for Correlation
+```{r prepare-certainty-idk}
+# Calculate average certainty and IDK percent across non-filler items
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\1", certainty_cols))
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+# Avg Certainty (non-zero responses only)
+df$Avg_Certainty <- apply(df[nonfiller_cols], 1, function(x) {
+  mean(x[x != 0], na.rm = TRUE)
+})
+
+# IDK Percentage (0s / total valid)
+idk_matrix <- df[nonfiller_cols] == 0
+valid_matrix <- !is.na(df[nonfiller_cols])
+df$IDK_Percentage <- rowSums(idk_matrix, na.rm = TRUE) / rowSums(valid_matrix, na.rm = TRUE) * 100
+```
+
+## Correlation: Psych Courses and Endorsement/Certainty/IDK
+```{r endorsement-correlation}
+cor_accuracy <- cor(df$Num.psych.courses, df$mean_endorsement, use = "complete.obs")
+cor_certainty <- cor(df$Num.psych.courses, df$Avg_Certainty, use = "complete.obs")
+cor_idk <- cor(df$Num.psych.courses, df$IDK_Percentage, use = "complete.obs")
+
+cor_table <- data.frame(
+  Variable = c("Endorsement Score", "Certainty", "IDK Percentage"),
+  Correlation = round(c(cor_accuracy, cor_certainty, cor_idk), 3)
+)
+
+knitr::kable(cor_table, caption = "Correlation with Number of Psych Courses")
+```
+
+## Regression Model: Predicting Endorsement Score
+```{r endorsement-regression}
+model <- lm(mean_endorsement ~ Num.psych.courses + GPA + Gender + Race + Age, data = df)
+summary(model)
+```
+## Average Misconception Score by Type of Response (Endorsement vs. Rejection)
+```{r endorsement-rejection}
+# Identify all certainty columns and corresponding myth numbers
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+
+# Exclude filler myths
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+# Extract non-filler certainty responses
+certainty_vals <- df[nonfiller_cols]
+
+# Flatten all responses into a long vector
+long_vals <- unlist(certainty_vals)
+
+# Remove NAs and IDK responses (0)
+long_vals <- long_vals[!is.na(long_vals) & long_vals != 0]
+
+# Split values into endorsement (>0) and rejection (<0)
+endorse_vals <- long_vals[long_vals > 0]
+reject_vals  <- long_vals[long_vals < 0]
+
+# Compute average scores
+mean_endorse <- round(mean(endorse_vals), 2)
+mean_reject  <- round(mean(reject_vals), 2)
+
+# Display results
+cat("Average endorsement score (only +1 to +3):", mean_endorse, "\n")
+cat("Average rejection score (only -1 to -3):", mean_reject, "\n")
+```
+## Recalculate Accuracy (Reverse-Coded)
+```{r recalucate accuracy}
+# Identify all non-filler certainty columns
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+# Compute accuracy as % of non-zero responses that are negative (i.e., correctly rejected falsehoods)
+df$Accuracy <- apply(df[nonfiller_cols], 1, function(x) {
+  valid <- x[!is.na(x) & x != 0]
+  if (length(valid) == 0) return(NA)
+  mean(valid < 0)
+})
+```
+## Breakdown by Psychology Course Bins: Endorsement, Certainty, Accuracy, and IDK
+```{r psych-course-bins-analysis}
+library(dplyr)
+library(ggplot2)
+library(emmeans)
+
+# Define course bins
+course_bins <- cut(
+  df$Num.psych.courses,
+  breaks = c(-1, 0, 2, 5, Inf),
+  labels = c("0", "1–2", "3–5", "6+"),
+  right = TRUE
+)
+df$Course_Group <- course_bins
+
+# Summary table
+group_summary <- df %>%
+  group_by(Course_Group) %>%
+  summarise(
+    n = n(),
+    Avg_Endorsement = round(mean(mean_endorsement, na.rm = TRUE), 2),
+    Avg_Certainty = round(mean(Avg_Certainty, na.rm = TRUE), 2),
+    Avg_Accuracy = round(mean(Accuracy, na.rm = TRUE), 2),
+    Avg_IDK = round(mean(IDK_Percentage, na.rm = TRUE), 2)
+  )
+
+knitr::kable(group_summary, caption = "Summary by Psychology Course Group")
+
+# Boxplots
+plot_metric <- function(metric, y_label, color) {
+  ggplot(df, aes(x = Course_Group, y = .data[[metric]])) +
+    geom_boxplot(fill = color, alpha = 0.7) +
+    labs(
+      title = paste(y_label, "by Psychology Course Group"),
+      x = "Psychology Courses Taken",
+      y = y_label
+    ) +
+    theme_minimal()
+}
+
+plot_metric("mean_endorsement", "Mean Endorsement", "#AFCDE7")
+plot_metric("Avg_Certainty", "Average Certainty", "#AED9A4")
+plot_metric("Accuracy", "Accuracy (Proportion Correct)", "#FDCFB4")
+plot_metric("IDK_Percentage", "IDK Percentage", "#F7B7A3")
+
+# ANOVA + post hoc for each variable
+anova_summary <- function(dep_var) {
+  model <- aov(as.formula(paste(dep_var, "~ Course_Group")), data = df)
+  print(summary(model))
+  print(emmeans(model, pairwise ~ Course_Group))
+}
+
+anova_summary("mean_endorsement")
+anova_summary("Avg_Certainty")
+anova_summary("Accuracy")
+anova_summary("IDK_Percentage")
+```
+
+## Regression Model: Predicting Endorsement Score
+```{r endorsement-regression2}
+model <- lm(mean_endorsement ~ Num.psych.courses + GPA + Gender + Race + Age, data = df)
+summary(model)
+```
+
+##Source Distribution by Myth
+
+```{r source1}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# Define filler myths
+filler_myths <- c(63, 65, 70, 73:80)
+
+# Step 1: Identify all source columns
+source_cols <- grep("^Myth \\d+ source$", names(df), value = TRUE)
+
+# Step 2: Long format
+source_long <- df %>%
+  select(all_of(source_cols)) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Myth",
+    values_to = "Source"
+  ) %>%
+  mutate(
+    Myth = as.integer(gsub("Myth | source", "", Myth))
+  ) %>%
+  filter(!Myth %in% filler_myths)  # Exclude fillers here
+
+# Step 3: Summarize
+source_summary <- source_long %>%
+  group_by(Myth, Source) %>%
+  summarise(Count = n(), .groups = "drop") %>%
+  group_by(Myth) %>%
+  mutate(Percent = round(100 * Count / sum(Count), 1))
+
+# Step 4: Plot
+ggplot(source_summary, aes(x = factor(Myth), y = Percent, fill = Source)) +
+  geom_bar(stat = "identity") +
+  labs(
+    title = "Source Distribution by Myth (Fillers Excluded)",
+    x = "Myth Number",
+    y = "Percentage",
+    fill = "Reported Source"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, size = 6))
+```
+##Most and Least Endorsed Myths by Source
+```{r most least by source}
+library(dplyr)
+library(tidyr)
+
+# Identify columns
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+source_cols    <- grep("^Myth \\d+ source$", names(df), value = TRUE)
+
+# Exclude filler myths
+filler_myths <- c(63, 65, 70, 73:80)
+myth_nums <- as.integer(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+nonfiller_nums <- myth_nums[!myth_nums %in% filler_myths]
+nonfiller_certainty <- paste0("Myth ", nonfiller_nums, " certainty")
+nonfiller_source <- paste0("Myth ", nonfiller_nums, " source")
+
+# Add participant ID
+df$id <- seq_len(nrow(df))
+
+# Pivot certainty
+certainty_long <- df %>%
+  select(id, all_of(nonfiller_certainty)) %>%
+  pivot_longer(
+    cols = -id,
+    names_to = "Myth",
+    values_to = "certainty"
+  ) %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth)))
+
+# Pivot source
+source_long <- df %>%
+  select(id, all_of(nonfiller_source)) %>%
+  pivot_longer(
+    cols = -id,
+    names_to = "Myth",
+    values_to = "source"
+  ) %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) source", "\\1", Myth)))
+
+# Join certainty and source
+long_data <- left_join(certainty_long, source_long, by = c("id", "Myth"))
+
+# Remove NA and IDK
+long_data <- long_data %>%
+  filter(!is.na(certainty), certainty != 0)
+
+# Summarize: average endorsement × proportion from source
+summary_by_myth_source <- long_data %>%
+  group_by(Myth, source) %>%
+  summarise(
+    mean_endorsement = mean(certainty, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  ) %>%
+  group_by(Myth) %>%
+  mutate(
+    total = sum(n),
+    prop_source = n / total
+  ) %>%
+  ungroup()
+
+# Function to get top 10 myths per category
+get_top10 <- function(source_filter, high = TRUE) {
+  filtered <- summary_by_myth_source %>%
+    filter(source == source_filter)
+
+  if (high) {
+    filtered %>% arrange(desc(mean_endorsement * prop_source)) %>% head(10)
+  } else {
+    filtered %>% arrange(mean_endorsement * prop_source) %>% head(10)
+  }
+}
+
+# Retrieve top myths
+top10_class_high <- get_top10("In a class in high school or college", high = TRUE)
+top10_class_low  <- get_top10("In a class in high school or college", high = FALSE)
+top10_else_high  <- get_top10("Elsewhere", high = TRUE)
+top10_else_low   <- get_top10("Elsewhere", high = FALSE)
+
+# Display
+top10_class_high
+top10_class_low
+top10_else_high
+top10_else_low
+
+```
+##Does accuracy vary by source (large dataset, undigestable as-is)
+```{r accuracy by source}
+
+library(dplyr)
+library(tidyr)
+
+# Step 1: Identify non-filler myths
+filler_myths <- c(63, 65, 70, 73:80)
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.integer(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+nonfiller_nums <- myth_nums[!myth_nums %in% filler_myths]
+certainty_names <- paste0("Myth ", nonfiller_nums, " certainty")
+source_names <- paste0("Myth ", nonfiller_nums, " source")
+
+# Add participant ID
+df$id <- seq_len(nrow(df))
+
+# Pivot certainty
+certainty_long <- df %>%
+  select(id, all_of(certainty_names)) %>%
+  pivot_longer(-id, names_to = "Myth", values_to = "certainty") %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) certainty", "\\1", Myth)))
+
+# Pivot source
+source_long <- df %>%
+  select(id, all_of(source_names)) %>%
+  pivot_longer(-id, names_to = "Myth", values_to = "source") %>%
+  mutate(Myth = as.integer(gsub("Myth (\\d+) source", "\\1", Myth)))
+
+# Merge
+long_df <- left_join(certainty_long, source_long, by = c("id", "Myth"))
+
+# Step 2: Filter out IDK and calculate accuracy
+# Because myths are reverse-coded, accuracy = certainty < 0
+long_df <- long_df %>%
+  filter(!is.na(certainty), certainty != 0) %>%
+  mutate(accuracy = ifelse(certainty < 0, 1, 0))
+
+# Step 3: Compute accuracy rate by myth and source
+accuracy_summary <- long_df %>%
+  group_by(Myth, source) %>%
+  summarise(
+    N = n(),
+    AccuracyRate = mean(accuracy, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+#  View sample
+accuracy_summary %>% filter(Myth %in% c(15, 45))
+```
+
+
+
+
+##Overall accuracy by source (with barplot and regression)
+```{r overall accuracy by source}
+# Aggregate accuracy across all myths
+overall_accuracy <- long_df %>%
+  filter(!is.na(source)) %>%
+  group_by(source) %>%
+  summarise(
+    N = n(),
+    MeanAccuracy = mean(accuracy),
+    .groups = "drop"
+  )
+
+overall_accuracy
+
+library(ggplot2)
+
+ggplot(overall_accuracy, aes(x = source, y = MeanAccuracy, fill = source)) +
+  geom_col() +
+  labs(
+    title = "Mean Accuracy by Source (All Myths)",
+    x = "Reported Source",
+    y = "Accuracy (proportion correct)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+# Convert source to factor
+long_df$source <- factor(long_df$source)
+
+# Simple logistic model
+model <- glm(accuracy ~ source, data = long_df, family = "binomial")
+
+summary(model)
+
+```
+##Mapping myths to topics (needs reviewing/editing)
+```{r myths to topics}
+library(tibble)
+library(dplyr)
+
+# Learning & Memory
+learning <- tribble(
+  ~Myth, ~Topic, ~Description,
+  3, "Learning & Memory", "Stick with your first multiple-choice answer",
+  8, "Learning & Memory", "Memory works like a video recorder",
+  15, "Learning & Memory", "Learning styles improve education",
+  33, "Learning & Memory", "Rewards increase enjoyment of fun activities",
+  34, "Learning & Memory", "Cramming works better than spacing",
+  58, "Learning & Memory", "Implanted memories are as vivid as real ones",
+  61, "Learning & Memory", "Negative reinforcement means punishment",
+  67, "Learning & Memory", "Photographic memory more common in adults",
+  69, "Learning & Memory", "Re-reading is better than self-testing"
+)
+
+# Abnormal / Clinical
+abnormal <- tribble(
+  ~Myth, ~Topic, ~Description,
+  2, "Abnormal / Clinical", "Crack babies have serious neurological issues",
+  7, "Abnormal / Clinical", "Mental illness = character flaws",
+  9, "Abnormal / Clinical", "Abused kids forget trauma by adulthood",
+  10, "Abnormal / Clinical", "Hypnosis helps recover forgotten memories",
+  20, "Abnormal / Clinical", "Schizophrenia = split personalities",
+  21, "Abnormal / Clinical", "Suicidal individuals don’t give warnings",
+  23, "Abnormal / Clinical", "Suicide more common in teens than elderly",
+  25, "Abnormal / Clinical", "Psychotherapy must explore childhood",
+  26, "Abnormal / Clinical", "ECT is unsafe",
+  38, "Abnormal / Clinical", "People with mental illness are violent",
+  40, "Abnormal / Clinical", "Hypnosis can make you commit crimes",
+  44, "Abnormal / Clinical", "Low self-esteem causes psychological issues",
+  47, "Abnormal / Clinical", "Abuse survivors can’t function normally",
+  49, "Abnormal / Clinical", "AI less accurate than clinical psychologists",
+  51, "Abnormal / Clinical", "Most terrorists are mentally ill",
+  55, "Abnormal / Clinical", "Exposure therapy is not effective",
+  56, "Abnormal / Clinical", "People with autism can’t function in society",
+  59, "Abnormal / Clinical", "Identical twin = guaranteed schizophrenia",
+  64, "Abnormal / Clinical", "Creativity linked to mental illness"
+)
+
+# Developmental
+developmental <- tribble(
+  ~Myth, ~Topic, ~Description,
+  13, "Developmental", "Bonding requires immediate post-birth contact",
+  14, "Developmental", "Attachment is based on feeding",
+  18, "Developmental", "Siblings raised similarly = same personality",
+  31, "Developmental", "Most elderly are lonely",
+  35, "Developmental", "Stimulating babies boosts intelligence",
+  36, "Developmental", "Sex differences in behavior exist at birth",
+  50, "Developmental", "Midlife crisis is common and stressful",
+  71, "Developmental", "Fetuses recognize their mother’s voice"
+)
+
+# Neuroscience / Biological / Sensation / Perception
+neuro <- tribble(
+  ~Myth, ~Topic, ~Description,
+  4, "Neuro/Bio/Sensation", "Taste zones on tongue",
+  6, "Neuro/Bio/Sensation", "Sleep learning is effective",
+  12, "Neuro/Bio/Sensation", "Sugar causes hyperactivity",
+  16, "Neuro/Bio/Sensation", "Polygraph is accurate",
+  29, "Neuro/Bio/Sensation", "We use only 10% of our brains",
+  37, "Neuro/Bio/Sensation", "Full moon affects psychiatric episodes",
+  39, "Neuro/Bio/Sensation", "Waking a sleepwalker is dangerous",
+  43, "Neuro/Bio/Sensation", "Eyes emit light",
+  54, "Neuro/Bio/Sensation", "Teen risk = immature frontal lobe",
+  57, "Neuro/Bio/Sensation", "Adult brains can’t grow new neurons",
+  68, "Neuro/Bio/Sensation", "Jet lag equally intense both directions"
+)
+
+# Social Psychology
+social <- tribble(
+  ~Myth, ~Topic, ~Description,
+  1, "Social Psychology", "Subliminal messages influence buying",
+  27, "Social Psychology", "Opposites attract",
+  28, "Social Psychology", "More people = more likely to help",
+  48, "Social Psychology", "Men and women communicate differently",
+  60, "Social Psychology", "People behave badly in crowds"
+)
+
+# Personality / Creativity
+personality <- tribble(
+  ~Myth, ~Topic, ~Description,
+  17, "Personality / Creativity", "Introvert vs extrovert types"
+)
+
+# Cognitive / Language / Intelligence
+cognitive <- tribble(
+  ~Myth, ~Topic, ~Description,
+  30, "Cognitive / Language / Intelligence", "Left- and right-brained people",
+  32, "Cognitive / Language / Intelligence", "Adults memorize better than children",
+  41, "Cognitive / Language / Intelligence", "IQ tests are biased",
+  46, "Cognitive / Language / Intelligence", "Happiness depends on external circumstances",
+  52, "Cognitive / Language / Intelligence", "Psychologists can predict recidivism",
+  53, "Cognitive / Language / Intelligence", "Sexual orientation is a choice",
+  66, "Cognitive / Language / Intelligence", "Not everyone dreams",
+  72, "Cognitive / Language / Intelligence", "Language is learned via reinforcement"
+)
+
+# General Misconceptions / Methods / Pop Psychology
+general <- tribble(
+  ~Myth, ~Topic, ~Description,
+  5, "General Misconceptions", "ESP is real",
+  11, "General Misconceptions", "Confident eyewitnesses are accurate",
+  19, "General Misconceptions", "Astrology reveals personality",
+  22, "General Misconceptions", "Profiling helps solve crimes",
+  24, "General Misconceptions", "Insanity defense usually succeeds",
+  45, "General Misconceptions", "Confessions = guilt",
+  62, "General Misconceptions", "Vaccines cause autism"
+)
+
+# Combine all into one data frame
+myth_topics <- bind_rows(
+  learning, abnormal, developmental, neuro, social, personality, cognitive, general
+)
+```
+##Endorsement by Topic + %IDK
+```{r topics}
+# Calculate total responses + IDK count per topic
+total_counts <- long_with_idk %>%
+  filter(!is.na(certainty)) %>%
+  group_by(Topic) %>%
+  summarise(
+    Total_Responses = n(),
+    IDK_Count = sum(certainty == 0),
+    IDK_Percent = round(100 * IDK_Count / Total_Responses, 1)
+  )
+
+# Calculate endorsement (excluding IDK)
+endorsement_scores <- long_with_idk %>%
+  filter(!is.na(certainty), certainty != 0) %>%
+  group_by(Topic) %>%
+  summarise(
+    Mean_Endorsement = mean(certainty),
+    SD = sd(certainty),
+    N = n()
+  )
+
+# Merge both summaries
+topic_summary <- left_join(endorsement_scores, total_counts, by = "Topic") %>%
+  arrange(desc(Mean_Endorsement))
+
+topic_summary
+
+# Bar Chart – Mean Endorsement per Topic (with IDK % labels)
+library(ggplot2)
+
+ggplot(topic_summary, aes(x = reorder(Topic, Mean_Endorsement), y = Mean_Endorsement)) +
+  geom_col(fill = "steelblue") +
+  geom_text(aes(label = paste0(IDK_Percent, "%")), 
+            vjust = -0.5, size = 3.5) +
+  labs(
+    title = "Mean Endorsement by Topic (Reverse-Coded)",
+    subtitle = "IDK % shown above each bar",
+    x = "Topic",
+    y = "Mean Endorsement (Higher = Stronger False Belief)"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+#Scatterplot – IDK % vs Mean Endorsement
+ggplot(topic_summary, aes(x = IDK_Percent, y = Mean_Endorsement, label = Topic)) +
+  geom_point(color = "darkred", size = 3) +
+  geom_text(nudge_y = 0.15, size = 3.2, check_overlap = TRUE) +
+  labs(
+    title = "Topic Patterns: IDK % vs Mean Endorsement",
+    x = "% of 'I Don't Know' Responses",
+    y = "Mean Endorsement (Reverse-Coded)"
+  ) +
+  theme_minimal()
+
+
+```
+##Psych majors: how many, how many psych courses, any similar major
+```{r psych majors}
+library(dplyr)
+
+# Create new binary variable
+df <- df %>%
+  mutate(Is.Psych.Major = Major == "Psychology")
+
+# Count psych majors
+n_psych_majors <- sum(df$Is.Psych.Major, na.rm = TRUE)
+
+# Average number of psych courses for psych majors
+avg_courses_psych_majors <- df %>%
+  filter(Is.Psych.Major) %>%
+  summarise(Avg_Psych_Courses = mean(Num.psych.courses, na.rm = TRUE))
+
+# Average psych courses by all majors (top 10)
+major_course_summary <- df %>%
+  group_by(Major) %>%
+  summarise(
+    N = n(),
+    Avg_Psych_Courses = mean(Num.psych.courses, na.rm = TRUE)
+  ) %>%
+  arrange(desc(Avg_Psych_Courses)) %>%
+  filter(!is.na(Major)) %>%
+  slice_head(n = 10)
+
+# Output
+n_psych_majors
+avg_courses_psych_majors
+major_course_summary
+```
+## Not sure what this is or if it's worth it yet
+```{r create participant-level summary}
+
+# Participant-level summaries
+participant_summary <- long_with_idk %>%
+  group_by(id) %>%
+  summarise(
+    mean_endorsement = mean(certainty[certainty != 0], na.rm = TRUE),
+    accuracy = mean(certainty[certainty != 0] < 0, na.rm = TRUE),
+    idk_percent = mean(certainty == 0, na.rm = TRUE)
+  ) %>%
+  left_join(df %>% select(id, Psych_Exposure, Gender, Race, GPA, Age, Num.psych.courses), by = "id")
+```
+##ANOVA for each outcome by exposure group
+```{r do means differ across psych exposure}
+# ANOVA for mean endorsement
+aov_endorse <- aov(mean_endorsement ~ Psych_Exposure, data = participant_summary)
+summary(aov_endorse)
+
+# ANOVA for accuracy
+aov_accuracy <- aov(accuracy ~ Psych_Exposure, data = participant_summary)
+summary(aov_accuracy)
+
+# ANOVA for IDK %
+aov_idk <- aov(idk_percent ~ Psych_Exposure, data = participant_summary)
+summary(aov_idk)
+```
+###Linear regression by exposure group
+```{r linear regression by exposure group}
+# Linear model for mean endorsement
+lm_endorse <- lm(mean_endorsement ~ Psych_Exposure + Gender + Race + Age + GPA + Num.psych.courses,
+                 data = participant_summary)
+summary(lm_endorse)
+
+# Linear model for accuracy
+lm_accuracy <- lm(accuracy ~ Psych_Exposure + Gender + Race + Age + GPA + Num.psych.courses,
+                  data = participant_summary)
+summary(lm_accuracy)
+
+# Linear model for IDK %
+lm_idk <- lm(idk_percent ~ Psych_Exposure + Gender + Race + Age + GPA + Num.psych.courses,
+             data = participant_summary)
+summary(lm_idk)
+```
+table
+## Topic X Esposure (this is a mess)
+```{r topic by exposure group}
+library(dplyr)
+library(ggplot2)
+
+# Only non-IDK responses
+topic_exposure_means <- long_with_idk %>%
+  filter(certainty != 0, !is.na(Topic), !is.na(Psych_Exposure)) %>%
+  group_by(Topic, Psych_Exposure) %>%
+  summarise(
+    Mean_Endorsement = mean(certainty, na.rm = TRUE),
+    N = n()
+  ) %>%
+  ungroup()
+
+# Plot
+ggplot(topic_exposure_means, aes(x = Topic, y = Mean_Endorsement, fill = Psych_Exposure)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Mean Myth Endorsement by Topic and Psychology Exposure",
+    y = "Mean Endorsement (Reverse-Coded)",
+    x = "Topic"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## Topic X Exposure regression
+```{r regression}
+# Filter to non-IDK responses
+lm_data <- long_with_idk %>%
+  filter(!is.na(Topic), !is.na(Psych_Exposure), certainty != 0)
+
+# Run linear model
+model_topic_exposure <- lm(
+  certainty ~ Topic * Psych_Exposure + Gender + Race + GPA + Age + Num.psych.courses,
+  data = lm_data
+)
+
+summary(model_topic_exposure)
+```
+## Exposure Difference by Topic
+```{r exposure difference by topic}
+topic_differences <- topic_exposure_means %>%
+  filter(Psych_Exposure %in% c("Psych Major", "No Exposure")) %>%
+  select(Topic, Psych_Exposure, Mean_Endorsement) %>%
+  pivot_wider(names_from = Psych_Exposure, values_from = Mean_Endorsement) %>%
+  mutate(
+    Gap = `No Exposure` - `Psych Major`
+  ) %>%
+  arrange(desc(Gap))
+
+topic_differences
+```
+##Testing
+```{r testing}
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.integer(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+df$mean_endorsement_check <- apply(df[nonfiller_cols], 1, function(x) {
+  mean(x[x != 0], na.rm = TRUE)
+})
+
+mean(df$mean_endorsement_check, na.rm = TRUE)
+```
+##trying again
+```{r testing2}
+library(psych)
+
+# Step 1: Identify non-filler myth columns
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+myth_nums <- as.integer(gsub("Myth (\\d+) certainty", "\\1", certainty_cols))
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!myth_nums %in% filler_myths]
+
+# Step 2: Create myth response matrix (participants × myths)
+myth_matrix <- df[nonfiller_cols]
+
+# Step 3: Drop rows with too much missing data (optional)
+myth_matrix <- myth_matrix[rowMeans(is.na(myth_matrix)) < 0.3, ]
+
+# Step 4: Run parallel analysis to determine # of factors
+fa.parallel(myth_matrix, fm = "ml", fa = "fa")
+
+# Step 5: Extract factors (let's start with 5)
+fa_results <- fa(myth_matrix, nfactors = 5, rotate = "oblimin", fm = "ml")
+
+# Step 6: View factor loadings
+print(fa_results$loadings, cutoff = 0.3, digits = 2)
+```
+### Saving for other Markdown files
+```{r saving for other files}
+save(df, long_with_idk, file = "cleaned_data.rda")
+```

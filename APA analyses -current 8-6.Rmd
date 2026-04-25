@@ -1,0 +1,1403 @@
+---
+title: "APA Pillar_Analysis (Updated Base Setup)"
+author: "Jennifer McGee"
+date: "2025-06-26"
+output:
+  html_document: default
+  pdf_document: default
+  word_document: default
+---
+## Introduction
+
+This version of the analysis reverse-codes all verified **true myths** so that higher positive certainty scores uniformly reflect **greater endorsement of false beliefs**. This simplifies scoring and interpretation for our goal: understanding why people hold onto psychological misconceptions.
+
+### Load Packages and Data
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(emmeans)
+library(tidyr)
+library(Hmisc)
+library(purrr)
+library(broom)
+library(stringr)
+library(tibble)
+
+
+# Load data
+df <- readRDS("MarchCleaned.rds")
+df$id <- seq_len(nrow(df))  # Add participant ID
+```
+
+### Helper Functions
+```{r helpers2, include=FALSE}
+# Group summary
+summarize_by_group <- function(data, group_var, outcome_var) {
+  data %>%
+    group_by({{ group_var }}) %>%
+    summarise(
+      Mean = mean({{ outcome_var }}, na.rm = TRUE),
+      SD = sd({{ outcome_var }}, na.rm = TRUE),
+      N = n(),
+      .groups = "drop"
+    )
+}
+
+# ANOVA
+run_anova <- function(data, outcome_var, group_var) {
+  outcome <- deparse(substitute(outcome_var))
+  group <- deparse(substitute(group_var))
+  aov(formula = as.formula(paste(outcome, "~", group)), data = data)
+}
+
+anova_posthoc <- function(dep_var) {
+  model <- aov(as.formula(paste(dep_var, "~ Course_Group")), data = df)
+  print(summary(model))
+  print(emmeans(model, pairwise ~ Course_Group))
+}
+
+
+# Linear model
+run_linear_model <- function(data, outcome) {
+  lm(
+    formula = as.formula(paste(outcome, "~ Psych_Exposure + Gender + Race + GPA + Age + Num.psych.courses")),
+    data = data
+  )
+}
+
+# Myth analysis
+analyze_myths <- function(myth_nums, true_myths) {
+  map_dfr(myth_nums, function(myth) {
+    col <- paste0("Myth ", myth, " certainty")
+    if (col %in% names(df)) {
+      responses <- df[[col]]
+      valid <- na.omit(responses)
+      idk_count <- sum(valid == 0)
+      idk_pct <- round(100 * idk_count / length(valid), 2)
+      filtered <- valid[valid != 0]
+      is_true <- myth %in% true_myths
+
+      endorsement_count <- sum(filtered > 0)
+      endorsement_rate <- if (length(filtered) > 0) {
+        round(100 * endorsement_count / length(filtered), 2)
+      } else NA
+
+      correct <- if (is_true) sum(filtered > 0) else sum(filtered < 0)
+      accuracy <- if (length(filtered) > 0) round(100 * correct / length(filtered), 2) else NA
+
+      mean_endorsement <- round(mean(filtered, na.rm = TRUE), 2)
+      avg_certainty <- round(mean(abs(filtered), na.rm = TRUE), 2)
+
+      tibble(
+        Myth = myth,
+        EndorsementRate = endorsement_rate,
+        Accuracy = accuracy,
+        Mean_Endorsement = mean_endorsement,
+        Avg_Certainty = avg_certainty,
+        IDK_Count = idk_count,
+        IDK_Percentage = idk_pct,
+        ItemKey = if_else(is_true, "True", "False")
+      )
+    }
+  })
+}
+
+
+# Boxplot helper
+plot_metric <- function(metric, y_label) {
+  ggplot(df, aes(x = Course_Group, y = .data[[metric]])) +
+    geom_boxplot(fill = "#91C4F2", alpha = 0.7) +
+    labs(
+      title = paste(y_label, "by Psychology Course Group"),
+      x = "Psychology Courses Taken",
+      y = y_label
+    ) +
+    theme_minimal()
+}
+
+# Demographic table
+demographic_table <- function(var) {
+  tab <- table(df[[var]], useNA = "ifany")
+  pct <- round(100 * prop.table(tab), 2)
+  data.frame(
+    Category = names(tab),
+    Count = as.integer(tab),
+    Percentage = pct,
+    stringsAsFactors = FALSE
+  )
+}
+# Helper function for ANOVA per myth
+run_myth_anova <- function(data) {
+  aov_model <- aov(MeanResponse ~ School.year * Is.Psych.Major, data = data)
+  tidy(aov_model) %>%
+    filter(term != "Residuals") %>%
+    select(term, statistic, p.value) %>%
+    pivot_wider(names_from = term, values_from = c(statistic, p.value))
+}
+# Gender recode helper
+recode_gender <- function(df) {
+  df %>% mutate(
+    Gender_simple = case_when(
+      Gender == "Male" ~ "Male",
+      Gender == "Female" ~ "Female",
+      TRUE ~ "Other"
+    )
+  )
+}
+
+```
+
+### Reverse-Code True Myths and Define Non-Filler Columns
+```{r reverse-code-setup, include=FALSE}
+df_raw <- df  # Preserve raw certainty scores
+
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54, 55, 56, 57, 58, 60, 63, 66, 69, 71, 75, 78, 79, 80)
+
+df[paste0("Myth ", true_myths, " certainty")] <- 
+  df[paste0("Myth ", true_myths, " certainty")] * -1
+
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+
+filler_myths <- c(63, 65, 70, 73, 74, 75, 76, 77, 78, 79, 80)
+nonfiller_cols <- certainty_cols[!as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols)) %in% filler_myths]
+
+
+```
+
+
+### Removing fillers
+```{r removing-fillers, include=FALSE}
+# remove all filler-myth certainty columns
+pattern <- paste0("^Myth (", paste(filler_myths, collapse="|"), ") certainty$")
+df <- df %>% select(-matches(pattern))
+
+# now reset certainty_cols (and, if you use it later, nonfiller_cols)
+certainty_cols   <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+nonfiller_cols   <- certainty_cols  # since fillers are gone
+```
+### Define
+```{r define non-filler}
+myth_results <- analyze_myths(as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols)), true_myths)
+```
+### Define Psychology Exposure Groups
+```{r exposure-groups}
+cat("
+### How Psychology Exposure Was Coded
+
+Participants were assigned to one of three mutually exclusive groups:
+
+- **High Exposure**: 3+ psychology courses
+- **Some Exposure**: 1–2 psychology courses
+- **No Exposure**: 0 psychology courses
+")
+
+# Create Psych_Exposure (course-based grouping)
+df <- df %>%
+  mutate(Psych_Exposure = case_when(
+    Num.psych.courses >= 3 ~ "High Exposure",
+    Num.psych.courses >= 1 ~ "Some Exposure",
+    TRUE ~ "No Exposure"
+  ))
+
+# Create PsychMajor_Group (for analyzing majors among high-exposure only)
+df <- df %>%
+  mutate(PsychMajor_Group = case_when(
+    Num.psych.courses >= 3 & Major == "Psychology" ~ "Psych Major",
+    Num.psych.courses >= 3 & Major == "Neuroscience" ~ "Neuro Major",
+    Num.psych.courses >= 3 ~ "Other High Exposure",
+    TRUE ~ NA_character_  # Leave NA if <3 courses
+  ))
+```
+### Long Certainty
+```{r long certainty}
+# Identify certainty and source columns
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+source_cols <- grep("^Myth \\d+ source$", names(df), value = TRUE)  # Moved here EARLY
+
+if (!"id" %in% names(df)) df$id <- seq_len(nrow(df))
+
+# Build long_certainty
+long_certainty <- df %>%
+  select(id, all_of(certainty_cols)) %>%
+  pivot_longer(
+    cols = all_of(certainty_cols),
+    names_to = "item",
+    values_to = "certainty"
+  ) %>%
+  mutate(
+    item_number = as.integer(str_extract(item, "\\d+"))
+  ) %>%
+  left_join(
+    df %>% select(id, Psych_Exposure, Gender, Race, GPA, Age, Num.psych.courses),
+    by = "id"
+  ) %>%
+  recode_gender() %>%
+  mutate(
+    # Existing derived variables
+    accuracy = ifelse(certainty > 0, 1, 0),
+    idk = ifelse(certainty == 0, 1, 0),
+    endorsed = ifelse(certainty > 0, 1, 0),
+
+    # ✅ New certainty metrics
+    abs_certainty = abs(certainty),
+    Correct = case_when(
+      certainty > 0 & item_number %in% true_myths ~ 1,        # Endorsed true item
+      certainty < 0 & !(item_number %in% true_myths) ~ 1,     # Rejected false item
+      TRUE ~ 0                                               # Otherwise wrong
+    ),
+    Certainty_Correct = if_else(Correct == 1, abs_certainty, NA_real_),
+    Certainty_Wrong = if_else(Correct == 0 & certainty != 0, abs_certainty, NA_real_)  # Exclude IDK
+  )
+
+# Build long_source and join
+long_source <- df %>%
+  select(id, all_of(source_cols)) %>%
+  pivot_longer(
+    cols = all_of(source_cols),
+    names_to = "item",
+    values_to = "Source"
+  ) %>%
+  mutate(item_number = as.integer(str_extract(item, "\\d+")))
+
+long_certainty <- long_certainty %>%
+  left_join(long_source %>% select(id, item_number, Source),
+            by = c("id", "item_number"))
+
+```
+### Participant-Level Summaries
+```{r participant-level-summary}
+df <- df %>%
+  rowwise() %>%
+  mutate(
+    mean_endorsement = mean(c_across(all_of(nonfiller_cols))[c_across(all_of(nonfiller_cols)) != 0], na.rm = TRUE),
+    Avg_Certainty = mean(abs(c_across(all_of(nonfiller_cols))[c_across(all_of(nonfiller_cols)) != 0]), na.rm = TRUE),
+    IDK_Percentage = sum(c_across(all_of(nonfiller_cols)) == 0, na.rm = TRUE) / 
+                     sum(!is.na(c_across(all_of(nonfiller_cols)))) * 100,
+    num_idk_nonfillers = sum(c_across(all_of(nonfiller_cols)) == 0, na.rm = TRUE)
+  ) %>%
+  ungroup()
+```
+### Step 1: Mapping to APA Pillars
+```{r map-to-apa-pillars}
+pillar_map <- tibble(
+  item_number = c(
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+    41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+    51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
+    61, 62, 64, 66, 67, 68, 69, 71, 72
+  ),
+  APA_Pillar = c(
+    "Cognitive", "Developmental", "Cognitive", "Biological", "Cognitive",
+    "Cognitive", "Mental and Physical Health", "Cognitive", "Mental and Physical Health", "Mental and Physical Health",
+    "Cognitive", "Developmental", "Developmental", "Developmental", "Developmental",
+    "Cognitive", "Social and Personality", "Social and Personality", "Social and Personality", "Mental and Physical Health",
+    "Mental and Physical Health", "Mental and Physical Health", "Developmental", "Mental and Physical Health", "Mental and Physical Health",
+    "Mental and Physical Health", "Social and Personality", "Social and Personality", "Biological", "Biological",
+    "Developmental", "Developmental", "Cognitive", "Cognitive", "Developmental", "Biological",
+    "Mental and Physical Health", "Mental and Physical Health", "Biological", "Mental and Physical Health", "Cognitive",
+    "Social and Personality", "Biological", "Mental and Physical Health", "Mental and Physical Health", "Social and Personality",
+    "Mental and Physical Health", "Social and Personality", "Mental and Physical Health", "Developmental",
+    "Mental and Physical Health", "Mental and Physical Health", "Social and Personality", "Biological", "Mental and Physical Health", "Social and Personality",
+    "Developmental", "Mental and Physical Health", "Biological", "Cognitive",
+    "Cognitive", "Mental and Physical Health",
+    "Biological", "Cognitive", "Biological", "Cognitive",
+    "Developmental", "Biological", "Mental and Physical Health"
+  )
+)
+
+long_certainty <- long_certainty %>%
+  left_join(pillar_map, by = "item_number") %>%
+  filter(!is.na(APA_Pillar))
+
+
+```
+## Step 2: Summarize Accuracy, Certainty, and IDK rates
+```{r summarize-categories}
+summarize_by_category <- function(data, category_col) {
+  data %>%
+    filter(!is.na(.data[[category_col]])) %>%
+    group_by(.data[[category_col]]) %>%
+    dplyr::summarize(
+      Mean_Certainty = round(mean(certainty, na.rm = TRUE), 2),
+      Accuracy = round(mean(accuracy, na.rm = TRUE), 2),
+      IDK_Rate = round(mean(idk, na.rm = TRUE), 2),
+      N_Items = n_distinct(item_number),
+      .groups = "drop"
+    ) %>%
+    arrange(desc(Accuracy))
+}
+
+apa_summary <- summarize_by_category(long_certainty, "APA_Pillar")
+kable(apa_summary, caption = "Mean Certainty, Accuracy, and IDK Rate by APA Pillar")
+```
+## Step 3: Plot Accuracy by APA Pillar
+```{r making-graphs}
+ggplot(apa_summary, aes(x = reorder(APA_Pillar, -Accuracy), y = Accuracy)) +
+  geom_col(fill = "steelblue") +
+  geom_text(aes(label = round(Accuracy, 2)), vjust = -0.5) +
+  labs(title = "Mean Accuracy by APA Pillar", x = "APA Pillar", y = "Accuracy") +
+  ylim(0, 1) +
+  theme_minimal(base_size = 14)
+```
+
+## Step 4: Plot all metrics in one graph
+```{r gettin graphy}
+# This section plots Accuracy, Certainty, and IDK rate across APA Pillars.
+# APA Pillar — Long Format + Plot
+apa_long <- apa_summary %>%
+  pivot_longer(cols = c(Accuracy, Mean_Certainty, IDK_Rate),
+               names_to = "Metric", values_to = "Value")
+
+ggplot(apa_long, aes(x = reorder(APA_Pillar, -Value), y = Value, fill = Metric)) +
+  geom_col(position = "dodge") +
+  facet_wrap(~Metric, scales = "fixed") +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +   # <- added +
+  labs(
+    title = "APA Pillar: Accuracy, Certainty, and IDK Rate",
+    x = "APA Pillar",
+    y = "Value"
+  ) +
+  theme_minimal(base_size = 14) +
+  scale_fill_manual(values = c("Accuracy" = "steelblue",
+                               "Mean_Certainty" = "seagreen",
+                               "IDK_Rate" = "darkred")) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+```
+
+## Step 5: APA Analysis (Endorsement and IDK)
+```{r APA-endorsement-summary}
+#This section summarizes endorsement and IDK rates by APA Pillar.
+library(forcats)  # for fct_rev()
+
+# Summarize endorsement and IDK rates by APA Pillar
+apa_data <- long_certainty %>%
+  filter(!is.na(APA_Pillar), !is.na(certainty))
+
+# Calculate total responses and IDK percent
+apa_totals <- apa_data %>%
+  group_by(APA_Pillar) %>%
+  summarise(
+    Total_Responses = n(),
+    IDK_Count = sum(certainty == 0),
+    IDK_Percent = round(100 * IDK_Count / Total_Responses, 1),
+    .groups = "drop"
+  )
+
+# Mean endorsement (excluding IDK responses)
+apa_endorsement <- apa_data %>%
+  filter(certainty != 0) %>%
+  group_by(APA_Pillar) %>%
+  summarise(
+    Mean_Endorsement = mean(certainty, na.rm = TRUE),
+    SD = sd(certainty, na.rm = TRUE),
+    N = n(),
+    .groups = "drop"
+  )
+
+# Merge the two summary frames
+apa_summary_detail <- left_join(apa_endorsement, apa_totals, by = "APA_Pillar") %>%
+  arrange(desc(Mean_Endorsement))
+
+# Table output
+kable(apa_summary_detail, caption = "APA Pillar: Endorsement and IDK Summary")
+
+```
+## Step 6: Inferential 
+```{r APA-anova}
+# Run ANOVA (excluding IDK responses)
+anova_model_apa <- aov(certainty ~ APA_Pillar, data = apa_data %>% filter(certainty != 0))
+summary(anova_model_apa)
+
+# Tukey post-hoc test
+tukey_results_apa <- TukeyHSD(anova_model_apa)
+
+# Extract results only if they exist
+if (!is.null(tukey_results_apa$APA_Pillar)) {
+  tukey_df <- as.data.frame(tukey_results_apa$APA_Pillar) %>%
+    rownames_to_column("Comparison") %>%
+    filter(`p adj` < 0.05) %>%
+    arrange(desc(abs(diff)))
+  
+  # Display
+  tukey_df %>%
+    select(Comparison, diff, `p adj`) %>%
+    mutate(
+      diff = round(diff, 2),
+      `p adj` = format.pval(`p adj`, digits = 3, eps = .001)
+    ) %>%
+    kable(caption = "Significant Differences in Certainty Between APA Pillars")
+} else {
+  message("No significant pairwise differences found in APA Pillars.")
+}
+
+```
+## Step 7: APA analysis
+```{r ANOVA}
+# Run ANOVA
+anova_apa <- aov(certainty ~ APA_Pillar, data = long_certainty %>% filter(certainty != 0, !is.na(APA_Pillar)))
+summary(anova_apa)
+
+# Tukey post-hoc
+TukeyHSD(anova_apa)
+```
+### 7.2 Linear Model: Certainty by APA Pillar + Predictors
+```{r Linear Model}
+# Prepare clean dataset
+clean_data_apa <- long_certainty %>%
+  filter(certainty != 0, !is.na(APA_Pillar), !is.na(Psych_Exposure), !is.na(GPA), !is.na(Gender_simple))
+
+# Linear model
+model_apa <- lm(certainty ~ APA_Pillar * Psych_Exposure + GPA + Gender_simple, data = clean_data_apa)
+summary(model_apa)
+```
+### 7.3 Post-Hoc Estimated marginal means and pairwise comparisons
+```{r emmeans}
+emmeans_apa <- emmeans(model_apa, ~ APA_Pillar | Psych_Exposure)
+contrast(emmeans_apa, method = "pairwise", adjust = "tukey") %>%
+  summary(infer = TRUE)
+```
+### 7.4 Table: Significant Pairwise Differences (Certainty)
+```{r certainty table}
+tukey_results_apa <- TukeyHSD(anova_apa)
+
+tukey_df_apa <- as.data.frame(tukey_results_apa$APA_Pillar) %>%
+  rownames_to_column("Comparison") %>%
+  filter(`p adj` < 0.05) %>%
+  arrange(desc(abs(diff)))
+
+kable(
+  tukey_df_apa %>% select(Comparison, diff, `p adj`) %>%
+    mutate(
+      diff = round(diff, 2),
+      `p adj` = format.pval(`p adj`, digits = 3, eps = .001)
+    ),
+  caption = "Significant Differences in Certainty Between APA Pillars"
+)
+```
+## Step 8: APA Pillar Endorsement Analysis
+```{r endorsement APA pillars}
+# Summarize endorsement by APA pillar
+apa_endorse_summary <- long_certainty %>%
+  filter(!is.na(APA_Pillar)) %>%
+  group_by(APA_Pillar) %>%
+  summarise(
+    Endorsement_Rate = mean(endorsed, na.rm = TRUE),
+    Mean_Endorsement = mean(certainty[certainty > 0], na.rm = TRUE),
+    IDK_Rate = mean(certainty == 0, na.rm = TRUE),
+    N_Items = n_distinct(item_number),
+    .groups = "drop"
+  )
+
+kable(apa_endorse_summary, digits = 2, caption = "Endorsement Rates by APA Pillar")
+
+```
+### 8.2 ANOVA: Does endorsement differ by APA pillar?
+```{r APA ANOVA}
+# One-way ANOVA
+aov_endorse <- aov(endorsed ~ APA_Pillar, data = long_certainty %>% filter(!is.na(APA_Pillar)))
+summary(aov_endorse)
+
+# Tukey post-hoc
+tukey_endorse <- TukeyHSD(aov_endorse)
+tukey_df_endorse <- as.data.frame(tukey_endorse$APA_Pillar) %>%
+  rownames_to_column("Comparison") %>%
+  filter(`p adj` < 0.05) %>%
+  arrange(desc(abs(diff)))
+
+kable(
+  tukey_df_endorse %>% select(Comparison, diff, `p adj`),
+  caption = "Significant Differences in Endorsement Rates Between APA Pillars"
+)
+
+```
+### 8.3 Linear Model for APA Pillar and Endorsement
+```{r linear model  endorsement}
+# Clean data
+endorsement_data <- long_certainty %>%
+  filter(certainty > 0, !is.na(APA_Pillar), !is.na(Psych_Exposure), !is.na(GPA), !is.na(Gender_simple))
+
+# Linear model
+lm_apa <- lm(certainty ~ APA_Pillar * Psych_Exposure + GPA + Gender_simple, data = endorsement_data)
+summary(lm_apa)
+
+```
+### 8.4 Post-hoc tests with emmeans
+```{r apa emmeans}
+emmeans_apa_endorse <- emmeans(lm_apa, ~ APA_Pillar | Psych_Exposure)
+contrast(emmeans_apa_endorse, method = "pairwise", adjust = "tukey") %>%
+  summary(infer = TRUE)
+```
+
+## Step 9: APA Pillar Metacognition – Certainty-Accuracy Gap
+```{r apa-certainty-accuracy-gap}
+# Create summary table: Mean Certainty, Accuracy, and their difference (gap)
+apa_metacog <- long_certainty %>%
+  filter(!is.na(APA_Pillar)) %>%
+  group_by(APA_Pillar) %>%
+  summarise(
+    Mean_Certainty = mean(certainty, na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    Gap = Mean_Certainty - Accuracy,  # Metacognition gap
+    SD_Certainty = sd(certainty, na.rm = TRUE),
+    SD_Accuracy = sd(accuracy, na.rm = TRUE),
+    N = n(),
+    .groups = "drop"
+  )
+
+# View table
+kable(apa_metacog, digits = 3, caption = "Certainty-Accuracy Gap by APA Pillar")
+
+# Plot the Gap
+ggplot(apa_metacog, aes(x = reorder(APA_Pillar, Gap), y = Gap, fill = APA_Pillar)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(aes(label = round(Gap, 2)), vjust = -0.5) +
+  labs(
+    title = "Certainty-Accuracy Gap by APA Pillar",
+    subtitle = "Positive = overconfidence; Negative = underconfidence",
+    x = "APA Pillar",
+    y = "Certainty - Accuracy (Gap)"
+  ) +
+  theme_minimal(base_size = 14) +
+  ylim(min(apa_metacog$Gap) - 0.1, max(apa_metacog$Gap) + 0.1)
+
+```
+
+## Step 10: Psych Exposure × APA Pillar Interaction
+```{r apa-exposure-interaction}
+# Filter and prepare clean data
+apa_exposure_data <- long_certainty %>%
+  filter(!is.na(APA_Pillar), !is.na(Psych_Exposure), certainty != 0)
+
+# Summarize mean certainty and accuracy
+apa_exposure_summary <- apa_exposure_data %>%
+  group_by(APA_Pillar, Psych_Exposure) %>%
+  summarise(
+    Mean_Certainty = mean(certainty, na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    N = n(),
+    .groups = "drop"
+  )
+
+# Table
+kable(apa_exposure_summary, digits = 3,
+      caption = "Mean Certainty and Accuracy by APA Pillar and Psych Exposure")
+
+# Plot: Mean Certainty
+ggplot(apa_exposure_summary, aes(x = APA_Pillar, y = Mean_Certainty, color = Psych_Exposure, group = Psych_Exposure)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Mean Certainty by APA Pillar and Psych Exposure",
+    x = "APA Pillar",
+    y = "Mean Certainty",
+    color = "Psych Exposure Group"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+```
+## Step 11: Source × APA Pillar
+```{r apa-source-interaction}
+# Filter to non-missing Source and APA Pillar
+apa_source_data <- long_certainty %>%
+  filter(!is.na(APA_Pillar), !is.na(Source))
+
+# Summarize mean accuracy and certainty
+apa_source_summary <- apa_source_data %>%
+  group_by(APA_Pillar, Source) %>%
+  summarise(
+    Mean_Certainty = mean(certainty, na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    N = n(),
+    .groups = "drop"
+  )
+
+# Table
+kable(apa_source_summary, digits = 3,
+      caption = "Mean Certainty and Accuracy by APA Pillar and Source")
+
+# Plot: Accuracy by APA Pillar and Source
+ggplot(apa_source_summary, aes(x = APA_Pillar, y = Accuracy, fill = Source)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Accuracy by APA Pillar and Source of Myth",
+    x = "APA Pillar", y = "Mean Accuracy", fill = "Myth Source"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+# Plot: Certainty by APA Pillar and Source
+ggplot(apa_source_summary, aes(x = APA_Pillar, y = Mean_Certainty, fill = Source)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Certainty by APA Pillar and Source of Myth",
+    x = "APA Pillar", y = "Mean Certainty", fill = "Myth Source"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+# Chi-square: Does source distribution differ by APA pillar?
+source_counts <- long_certainty %>%
+  filter(!is.na(APA_Pillar), !is.na(Source)) %>%
+  count(APA_Pillar, Source) %>%
+  pivot_wider(names_from = Source, values_from = n, values_fill = 0)
+
+chi_data <- source_counts %>% select(-APA_Pillar) %>% as.matrix()
+rownames(chi_data) <- source_counts$APA_Pillar
+chisq_source_pillar <- chisq.test(chi_data)
+chisq_source_pillar
+
+# Logistic regression + emmeans for all pillars
+all_emmeans <- list()
+all_contrasts <- list()
+
+for (pillar in unique(long_certainty$APA_Pillar)) {
+  temp <- long_certainty %>%
+    filter(APA_Pillar == pillar, !is.na(Source), !is.na(accuracy))
+  
+  if (n_distinct(temp$Source) > 1) {
+    glm_model <- glm(accuracy ~ Source, data = temp, family = binomial)
+    
+    # Predicted probabilities
+    emms <- emmeans(glm_model, ~ Source, type = "response") %>%
+      as.data.frame() %>%
+      mutate(APA_Pillar = pillar,
+             prob = round(prob, 3),
+             LCL = round(asymp.LCL, 3),
+             UCL = round(asymp.UCL, 3))
+    
+    # Pairwise comparisons (odds ratios)
+    conts <- contrast(emmeans(glm_model, ~ Source, type = "response"),
+                      method = "pairwise", adjust = "tukey") %>%
+      as.data.frame() %>%
+      mutate(APA_Pillar = pillar,
+             odds.ratio = round(odds.ratio, 3),
+             p.value = signif(p.value, 3))
+    
+    all_emmeans[[pillar]] <- emms
+    all_contrasts[[pillar]] <- conts
+  }
+}
+
+# Combine into final tables
+emmeans_table <- bind_rows(all_emmeans) %>%
+  select(APA_Pillar, Source, prob, LCL, UCL)
+
+contrasts_table <- bind_rows(all_contrasts) %>%
+  select(APA_Pillar, contrast, odds.ratio, p.value)
+
+# Output
+knitr::kable(emmeans_table,
+             caption = "Estimated Probability of Correct Response by APA Pillar and Source (Logistic Regression)")
+
+knitr::kable(contrasts_table,
+             caption = "Pairwise Comparisons of Accuracy by Source within APA Pillars (Logistic Regression, Odds Ratios)")
+
+```
+
+## Step 12: Metacognition Summary – Certainty, Accuracy, and IDK Rate
+```{r step-12-metacog}
+# Summarize Certainty, Accuracy, and IDK Rate by APA Pillar
+apa_metacog <- long_certainty %>%
+  filter(!is.na(APA_Pillar)) %>%
+  group_by(APA_Pillar) %>%
+  summarise(
+    Mean_Certainty = mean(certainty[certainty != 0], na.rm = TRUE),
+    Accuracy = mean(accuracy[accuracy != 0], na.rm = TRUE),
+    IDK_Rate = mean(idk, na.rm = TRUE),
+    N_Responses = n(),
+    .groups = "drop"
+  )
+
+# View table
+kable(apa_metacog, digits = 3, caption = "Metacognition Summary by APA Pillar")
+
+```
+## Step 13: IDK Rates by APA Pillar
+```{r apa-idk-rate}
+# Summarize IDK rates
+apa_idk_summary <- long_certainty %>%
+  filter(!is.na(APA_Pillar)) %>%
+  group_by(APA_Pillar) %>%
+  summarise(
+    IDK_Rate = mean(idk, na.rm = TRUE),
+    N_Responses = n(),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(IDK_Rate))
+
+# Table
+kable(apa_idk_summary, digits = 3, caption = "IDK Rates by APA Pillar")
+
+# Plot: IDK Rate
+ggplot(apa_idk_summary, aes(x = reorder(APA_Pillar, -IDK_Rate), y = IDK_Rate, fill = APA_Pillar)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(aes(label = scales::percent(IDK_Rate, accuracy = 0.1)), vjust = -0.5) +
+  labs(
+    title = "IDK Rates by APA Pillar",
+    subtitle = "Higher bars = more 'I don't know' responses",
+    x = "APA Pillar", y = "Proportion of IDK Responses"
+  ) +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  theme_minimal(base_size = 14)
+```
+
+### Step 14: Correlation Between IDK Rate and Accuracy
+The Pearson correlation between IDK Rate and Accuracy across APA Pillars was **r = -0.97, p = 0.029, 95% CI [-0.999, -0.150]**.
+
+
+## Step 15: Psych Exposure × APA Pillar Interaction
+```{r apa-exposure-interaction2}
+# Summarize mean certainty and accuracy
+apa_exposure_summary <- long_certainty %>%
+  filter(!is.na(APA_Pillar), !is.na(Psych_Exposure), certainty != 0) %>%
+  group_by(APA_Pillar, Psych_Exposure) %>%
+  summarise(
+    Mean_Certainty = mean(certainty, na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    N = n(),
+    .groups = "drop"
+  )
+
+# Table
+kable(apa_exposure_summary, digits = 3,
+      caption = "Mean Certainty and Accuracy by APA Pillar and Psych Exposure")
+
+# Plot: Mean Certainty
+ggplot(apa_exposure_summary, aes(x = APA_Pillar, y = Mean_Certainty, color = Psych_Exposure, group = Psych_Exposure)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Mean Certainty by APA Pillar and Psych Exposure",
+    x = "APA Pillar", y = "Mean Certainty", color = "Psych Exposure Group"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+# Plot: Mean Accuracy
+ggplot(apa_exposure_summary, aes(x = APA_Pillar, y = Accuracy, color = Psych_Exposure, group = Psych_Exposure)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Mean Accuracy by APA Pillar and Psych Exposure",
+    x = "APA Pillar", y = "Mean Accuracy", color = "Psych Exposure Group"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+```
+## Step 16:Correlation Matrix: Certainty, Accuracy, and IDK Rate
+```{r correlation-matrix}
+library(GGally)
+apa_metrics <- apa_metacog %>%
+  select(Mean_Certainty, Accuracy, IDK_Rate)
+
+# Pairwise plots and correlations
+ggpairs(apa_metrics,
+        title = "Correlation Matrix of APA Pillar Metrics",
+        lower = list(continuous = wrap("smooth", se = FALSE)),
+        diag = list(continuous = "densityDiag"))
+```
+## Step 17: Exploratory Analyses – Patterns Beyond APA Pillars
+### 17.1 Interaction Plots: Accuracy by APA Pillar & Psych Exposure
+```{r interaction-plot}
+ggplot(apa_exposure_summary, aes(x = APA_Pillar, y = Accuracy, color = Psych_Exposure, group = Psych_Exposure)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Interaction: Accuracy by APA Pillar and Psych Exposure",
+    x = "APA Pillar", y = "Mean Accuracy", color = "Psych Exposure Group"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+```
+---
+### 17.2 Predictors of IDK Rate: Regression Model
+```{r idk-rate-model}
+# Create participant-level summary for IDK Rate
+participant_summary <- long_certainty %>%
+  group_by(id, GPA, Num.psych.courses, Gender, Race, Psych_Exposure) %>%
+  summarise(
+    Mean_IDK = mean(idk, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Fit regression model predicting Mean IDK Rate
+idk_model <- lm(
+  Mean_IDK ~ GPA + Num.psych.courses + Gender + Race + Psych_Exposure,
+  data = participant_summary
+)
+
+# View regression summary
+summary(idk_model)
+```
+### 17.3 Correlations Between GPA, Number of Psych Courses, and Pillar Metrics
+```{r gpa-psych-corr}
+cor_df <- long_certainty %>%
+  filter(certainty != 0) %>%
+  summarise(
+    GPA_Certainty = cor(GPA, certainty, use = "complete.obs"),
+    GPA_Accuracy = cor(GPA, accuracy, use = "complete.obs"),
+    GPA_IDK = cor(GPA, idk, use = "complete.obs"),
+    PsychCourses_Certainty = cor(Num.psych.courses, certainty, use = "complete.obs"),
+    PsychCourses_Accuracy = cor(Num.psych.courses, accuracy, use = "complete.obs"),
+    PsychCourses_IDK = cor(Num.psych.courses, idk, use = "complete.obs")
+  )
+kable(cor_df, digits = 3, caption = "Correlations Between GPA, Psych Courses, and Metrics")
+```
+### 17.4 Gender and Race Interactions with APA Pillars
+#### Gender × APA Pillar Accuracy
+```{r gender-apa-accuracy}
+gender_summary <- long_certainty %>%
+  filter(!is.na(Gender), !is.na(APA_Pillar)) %>%
+  group_by(APA_Pillar, Gender) %>%
+  summarise(
+    Mean_Certainty = mean(certainty, na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+ggplot(gender_summary, aes(x = APA_Pillar, y = Accuracy, color = Gender, group = Gender)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Accuracy by APA Pillar and Gender",
+    x = "APA Pillar", y = "Mean Accuracy", color = "Gender") +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+```
+#### Race × APA Pillar Accuracy
+```{r race-apa-accuracy}
+race_summary <- long_certainty %>%
+  filter(!is.na(Race), !is.na(APA_Pillar)) %>%
+  group_by(APA_Pillar, Race) %>%
+  summarise(
+    Mean_Certainty = mean(certainty, na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+ggplot(race_summary, aes(x = APA_Pillar, y = Accuracy, color = Race, group = Race)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Accuracy by APA Pillar and Race",
+    x = "APA Pillar", y = "Mean Accuracy", color = "Race") +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+```
+
+## New anaylses 8-5
+# APA Pillar Summary and Omnibus ANOVAs
+```{r Summary and Omnibus}
+
+# Summary Table by APA Pillar
+
+table1 <- long_certainty %>%
+  group_by(APA_Pillar) %>%
+  summarise(
+    `Endorsement M (SD)` = sprintf("%.2f (%.2f)",
+                                   mean(certainty, na.rm = TRUE),
+                                   sd(certainty, na.rm = TRUE)),
+    `Certainty M (SD)` = sprintf("%.2f (%.2f)",
+                                 mean(abs_certainty, na.rm = TRUE),
+                                 sd(abs_certainty, na.rm = TRUE)),
+    `Accuracy M (SD)` = sprintf("%.1f%% (%.2f)",
+                                mean(accuracy, na.rm = TRUE) * 100,
+                                sd(accuracy, na.rm = TRUE)),
+    `IDK Rate M (SD)` = sprintf("%.1f%% (%.2f)",
+                                mean(idk, na.rm = TRUE) * 100,
+                                sd(idk, na.rm = TRUE)),
+    .groups = "drop"
+  )
+
+kable(table1,
+      caption = "Table 1. Endorsement, certainty, accuracy, and IDK rate by APA pillar. Values are M (SD). Accuracy and IDK rate are presented as percentages.")
+
+
+
+# Run Omnibus ANOVAs
+endorse_aov <- aov(certainty ~ APA_Pillar, data = long_certainty)
+certainty_aov <- aov(abs_certainty ~ APA_Pillar, data = long_certainty)
+accuracy_aov <- aov(accuracy ~ APA_Pillar, data = long_certainty)
+idk_aov <- aov(idk ~ APA_Pillar, data = long_certainty)
+
+# Print results for reporting
+list(
+  Endorsement = summary(endorse_aov),
+  Certainty   = summary(certainty_aov),
+  Accuracy    = summary(accuracy_aov),
+  IDK         = summary(idk_aov)
+)
+
+
+# Create a reusable function for formatting Tukey results
+tukey_table <- function(aov_model, label) {
+  TukeyHSD(aov_model)$APA_Pillar %>%
+    as.data.frame() %>%
+    rownames_to_column("Comparison") %>%
+    mutate(across(where(is.numeric), round, 3)) %>%
+    rename(
+      `Mean Difference` = diff,
+      `Lower CI` = lwr,
+      `Upper CI` = upr,
+      `p-value` = `p adj`
+    ) %>%
+    kable(caption = paste("Supplementary Table: Tukey HSD comparisons for", label, "by APA pillar"))
+}
+
+# Output each Tukey HSD table
+tukey_table(endorse_aov, "endorsement")
+tukey_table(certainty_aov, "certainty")
+tukey_table(accuracy_aov, "accuracy")
+tukey_table(idk_aov, "IDK rate")
+
+```
+## Psych_Exposure × APA_Pillar Interactions (Mixed ANOVAs)
+```{r mixed anovas, message=FALSE, warning=FALSE, results='asis'}
+library(afex)
+afex_options(type = 3)  # Type III SS for aov_car
+set_sum_contrasts()     # Ensure sum-to-zero contrasts globally
+
+# Set factor levels
+long_certainty$APA_Pillar <- factor(long_certainty$APA_Pillar)
+long_certainty$Psych_Exposure <- factor(
+  long_certainty$Psych_Exposure,
+  levels = c("No Exposure", "Some Exposure", "High Exposure")
+)
+
+# Run models
+anova_accuracy <- aov_car(
+  accuracy ~ APA_Pillar * Psych_Exposure + Error(id/APA_Pillar),
+  data = long_certainty,
+  fun_aggregate = mean
+)
+
+anova_endorsement <- aov_car(
+  certainty ~ APA_Pillar * Psych_Exposure + Error(id/APA_Pillar),
+  data = long_certainty,
+  fun_aggregate = mean
+)
+
+anova_certainty <- aov_car(
+  abs_certainty ~ APA_Pillar * Psych_Exposure + Error(id/APA_Pillar),
+  data = long_certainty,
+  fun_aggregate = mean
+)
+
+# Return cleaned ANOVA tables
+list(
+  Accuracy = anova_accuracy$Anova,
+  Endorsement = anova_endorsement$Anova,
+  Certainty = anova_certainty$Anova
+)
+
+
+```
+
+## Source of Learning analysis
+```{r Source and pillar}
+# Calculate proportion of "Never heard" responses per APA pillar
+prop_never_heard <- long_certainty %>%
+  mutate(NeverHeard = Source == "I have never heard or read about this topic") %>%
+  group_by(APA_Pillar) %>%
+  dplyr::summarize(
+    n = n(),
+    never_heard_n = sum(NeverHeard, na.rm = TRUE),
+    proportion_never_heard = round(mean(NeverHeard, na.rm = TRUE), 3)
+  )
+
+# Display as APA-style table
+knitr::kable(
+  prop_never_heard,
+  caption = "Table W. Proportion of participants who reported never hearing about each APA pillar topic"
+)
+
+
+# Step 0: Filter to just people who have seen the myth
+exposed_only <- long_certainty %>%
+  filter(Source != "I have never heard or read about this topic") %>%
+  mutate(Source = factor(Source, levels = c("In a class in high school or college", "Elsewhere")))
+
+# Step 1: Linear model for exposed participants only
+source_exposed_model <- lm(endorsed ~ APA_Pillar * Source, data = exposed_only)
+
+# Step 2: Estimated marginal means
+endorse_emmeans_table <- as.data.frame(
+  emmeans(source_exposed_model, ~ Source | APA_Pillar)
+)
+
+# Step 3: Pairwise comparisons
+endorse_contrasts <- as.data.frame(
+  pairs(emmeans(source_exposed_model, ~ Source | APA_Pillar))
+)
+
+# Step 4: Display endorsement means table
+knitr::kable(
+  endorse_emmeans_table,
+  caption = "Table X. Estimated mean endorsement among exposed participants, by APA pillar and source of learning"
+)
+
+# Step 5: Display raw pairwise contrasts table
+knitr::kable(
+  endorse_contrasts,
+  caption = "Table Y. Pairwise mean differences in endorsement between class and elsewhere within each APA pillar"
+)
+
+# Step 6: Effect sizes (Cohen's d)
+endorse_emm <- emmeans(source_exposed_model, ~ Source | APA_Pillar)
+
+endorse_d_df <- as.data.frame(
+  eff_size(
+    endorse_emm,
+    method = "pairwise",
+    sigma = sigma(source_exposed_model),
+    edf = df.residual(source_exposed_model)
+  )
+)
+
+# Step 7: Display Cohen’s d for exposed participants
+knitr::kable(
+  endorse_d_df,
+  caption = "Table Z. Cohen’s *d* for endorsement differences between 'In class' and 'Elsewhere' sources, among exposed participants"
+)
+
+
+```
+### Looking at source and exposure
+```{r source and exposure}
+
+
+# Step 1: Get total responses per pillar × exposure group
+total_counts <- long_certainty %>%
+  group_by(APA_Pillar, Psych_Exposure) %>%
+  dplyr::summarize(total = n())
+
+# Step 2: Get count of "never heard" responses per group
+never_heard_counts <- long_certainty %>%
+  filter(Source == "I have never heard or read about this topic") %>%
+  group_by(APA_Pillar, Psych_Exposure) %>%
+  dplyr::summarize(n_never_heard = n())
+
+# Step 3: Merge and calculate proportion
+never_heard_props <- never_heard_counts %>%
+  left_join(total_counts, by = c("APA_Pillar", "Psych_Exposure")) %>%
+  mutate(prop_never_heard = round(n_never_heard / total, 3))
+
+# Step 4: Display APA-style table
+knitr::kable(
+  never_heard_props,
+  caption = "Table AA. Proportion of 'Never Heard' responses by APA pillar and psychology course exposure"
+)
+
+log_model <- glm(Source == "I have never heard or read about this topic" ~ APA_Pillar * Psych_Exposure,
+                 data = long_certainty,
+                 family = binomial)
+```
+### Chi Squares by APA Pillar
+```{r chi squares by APA Pillar and exposure}
+
+
+# Create binary variable: TRUE if "Never heard"
+long_certainty <- long_certainty %>%
+  mutate(NeverHeard = Source == "I have never heard or read about this topic")
+
+# Split data by APA_Pillar and run chi-square for each
+chisq_results <- long_certainty %>%
+  group_by(APA_Pillar) %>%
+  group_split() %>%
+  setNames(unique(long_certainty$APA_Pillar)) %>%
+  map(~ chisq.test(table(.$NeverHeard, .$Psych_Exposure)))
+
+# Tidy output: extract test stat, df, and p-value
+chisq_summary <- map_dfr(
+  chisq_results,
+  ~ tibble(
+    statistic = round(.x$statistic, 2),
+    df = .x$parameter,
+    p_value = signif(.x$p.value, 3)
+  ),
+  .id = "APA_Pillar"
+)
+
+# Display as APA-style table
+knitr::kable(
+  chisq_summary,
+  caption = "Table AB. Chi-square tests of the association between psychology course exposure and likelihood of 'Never Heard' response, by APA pillar"
+)
+```
+
+### APA Pillar Mapping Counts (Number of Myths per Pillar)
+```{r number of myths per pillar}
+pillar_counts <- long_certainty %>%
+  distinct(item_number, APA_Pillar) %>%
+  count(APA_Pillar, name = "n_myths")
+
+knitr::kable(pillar_counts,
+             caption = "Number of Myths Assigned to Each APA Pillar")
+```
+## Table 1 Overall by pillar
+```{r overall by pillar}
+pillar_summary <- long_certainty %>%
+  group_by(APA_Pillar) %>%
+  summarise(
+    endorsement_mean = round(mean(certainty, na.rm = TRUE), 3),
+    endorsement_sd   = round(sd(certainty, na.rm = TRUE), 3),
+    certainty_mean   = round(mean(abs_certainty, na.rm = TRUE), 3),
+    certainty_sd     = round(sd(abs_certainty, na.rm = TRUE), 3),
+    accuracy_mean    = round(mean(accuracy, na.rm = TRUE), 3),
+    idk_rate         = round(mean(idk, na.rm = TRUE) * 100, 1),
+    .groups = "drop"
+  )
+
+
+pillar_summary %>%
+  mutate(
+    `Endorsement M (SD)` = sprintf("%.2f (%.2f)", endorsement_mean, endorsement_sd),
+    `Certainty M (SD)`   = sprintf("%.2f (%.2f)", certainty_mean, certainty_sd),
+    `Accuracy`           = sprintf("%.2f", accuracy_mean),
+    `% IDK`              = sprintf("%.1f%%", idk_rate)
+  ) %>%
+  select(
+    `APA Pillar` = APA_Pillar,
+    `Endorsement M (SD)`,
+    `Certainty M (SD)`,
+    `Accuracy`,
+    `% IDK`
+  ) %>%
+  kable(
+    caption = "Table 1. Endorsement, certainty, accuracy, and IDK rate by APA pillar. Endorsement and certainty scores are on a −3 to +3 scale; accuracy is proportion correct."
+  )
+
+```
+## Table 2: Source of Learning: Probabilities
+```{r source of learning table}
+endorse_emmeans_table %>%
+  mutate(
+    `Mean Endorsement [95% CI]` = sprintf("%.2f [%.2f, %.2f]", emmean, lower.CL, upper.CL)
+  ) %>%
+  select(
+    `APA Pillar` = APA_Pillar,
+    Source,
+    `Mean Endorsement [95% CI]`
+  ) %>%
+  kable(
+    caption = "Table X. Estimated mean endorsement score by APA pillar and reported source of learning, with 95% confidence intervals."
+  )
+
+
+
+```
+## Table 3: Source of Learning: Odds Ratio
+```{r table 3}
+contrasts_table %>%
+  mutate(
+    `Odds Ratio` = sprintf("%.2f", odds.ratio),
+    p = ifelse(p.value < .001, "< .001", sprintf("%.3f", p.value))
+  ) %>%
+  select(
+    `APA Pillar` = APA_Pillar,
+    `Contrast` = contrast,
+    `Odds Ratio`,
+    p
+  ) %>%
+  kable(
+    caption = "Table 3. Pairwise comparisons of accuracy by source of learning within APA pillars, presented as odds ratios."
+  )
+
+
+
+```
+## Table 4/X: summary of estimated endorsement means
+```{r by source table x}
+endorse_emmeans_table %>%
+  mutate(
+    `Mean [95% CI]` = sprintf("%.2f [%.2f, %.2f]", emmean, lower.CL, upper.CL)
+  ) %>%
+  select(
+    `APA Pillar` = APA_Pillar,
+    Source,
+    `Mean [95% CI]`
+  ) %>%
+  tidyr::pivot_wider(names_from = Source, values_from = `Mean [95% CI]`) %>%
+  kable(
+    caption = "Table X. Estimated mean endorsement by APA pillar and reported source of learning, with 95% confidence intervals"
+  )
+
+# Filter and format key contrast
+endorse_d_df %>%
+  filter(contrast == "In a class in high school or college - Elsewhere") %>%
+  mutate(
+    `Cohen's d` = sprintf("%.2f", effect.size),
+    `p-value` = case_when(
+      APA_Pillar == "Biological" ~ ".53",
+      APA_Pillar == "Cognitive" ~ "< .001",
+      APA_Pillar == "Developmental" ~ ".005",
+      APA_Pillar == "Mental and Physical Health" ~ "< .001",
+      APA_Pillar == "Social and Personality" ~ ".98"
+    )
+  ) %>%
+  select(
+    `APA Pillar` = APA_Pillar,
+    `Cohen's d`,
+    `p-value`
+  ) %>%
+  kable(
+    caption = "Table Z. Endorsement differences between 'In class' and 'Elsewhere' sources by APA pillar (Cohen’s *d* and p-values)"
+  )
+
+```
+
+## Table 5: Psych Exposure x Pillar
+```{r psych exposure pillar table}
+long_certainty %>%
+  group_by(APA_Pillar, Psych_Exposure) %>%
+  summarise(
+    Accuracy = sprintf("%.2f (%.2f)", mean(accuracy, na.rm = TRUE), sd(accuracy, na.rm = TRUE)),
+    Certainty = sprintf("%.2f (%.2f)", mean(certainty, na.rm = TRUE), sd(certainty, na.rm = TRUE)),
+    Endorsed = sprintf("%.2f (%.2f)", mean(endorsed, na.rm = TRUE), sd(endorsed, na.rm = TRUE)),
+    .groups = "drop"
+  ) %>%
+  arrange(APA_Pillar, Psych_Exposure) %>%
+  kable(caption = "Table 4. Means (SDs) for accuracy, certainty, and endorsement by APA pillar and psychology course exposure group.")
+```
+## Plot: Endorsement x pillar x exposure
+```{r line graph}
+plot_data <- long_certainty %>%
+  group_by(APA_Pillar, Psych_Exposure) %>%
+  summarise(
+    Endorsed = mean(endorsed, na.rm = TRUE),
+    SE = sd(endorsed, na.rm = TRUE) / sqrt(n()),
+    .groups = "drop"
+  )
+
+ggplot(plot_data, aes(x = APA_Pillar, y = Endorsed, group = Psych_Exposure, color = Psych_Exposure)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = Endorsed - SE, ymax = Endorsed + SE), width = 0.2) +
+  labs(title = "Figure 1. Endorsement by APA Pillar and Psychology Course Exposure",
+       x = "APA Pillar", y = "Mean Endorsement", color = "Psychology Course Exposure") +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+```
+# Merging Files
+This section contains exploratory analyses of APA Pillar × Psych Exposure interactions, certainty-accuracy gaps, and demographic interactions (Gender, Race). These were developed in Final Analysis July.Rmd and are not part of the primary cleaned pipeline.
+```{r additional analyses from other markdown}
+#  APA Pillar × Psych Exposure Accuracy Analysis
+# Plot Mean Accuracy by APA Pillar and Psych Exposure
+ggplot(apa_exposure_summary, aes(x = APA_Pillar, y = Accuracy, color = Psych_Exposure, group = Psych_Exposure)) +
+  geom_line(size = 1.2) +
+  geom_point(size = 3) +
+  labs(
+    title = "APA Pillar × Psych Exposure: Mean Accuracy",
+    subtitle = "Interaction plot showing accuracy by APA Pillar and Psych Exposure level",
+    x = "APA Pillar",
+    y = "Mean Accuracy",
+    color = "Psych Exposure Group"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+
+#  Logistic Regression: Endorsement ~ APA Pillar × Psych Exposure
+# Logistic regression for endorsement
+logistic_model <- glm(endorsed ~ APA_Pillar * Psych_Exposure, family = binomial, data = long_certainty)
+summary(logistic_model)
+
+
+#  Tukey Post-hoc Test for APA Pillar × Psych Exposure
+
+# ANOVA and Tukey post-hoc tests
+anova_model <- aov(accuracy ~ APA_Pillar * Psych_Exposure, data = long_certainty)
+tukey_results <- TukeyHSD(anova_model)
+
+# Display significant differences
+tukey_df <- as.data.frame(tukey_results$`APA_Pillar:Psych_Exposure`) %>%
+  rownames_to_column("Comparison") %>%
+  filter(`p adj` < 0.05) %>%
+  arrange(desc(abs(diff)))
+
+kable(tukey_df, caption = "Significant Differences: APA Pillar × Psych Exposure (Accuracy)")
+
+# 17.4 Metacognition: Certainty-Accuracy Gap by APA Pillar and Psych Exposure
+# Create summary table for metacognition
+apa_metacog_exploratory <- long_certainty %>%
+  group_by(APA_Pillar, Psych_Exposure) %>%
+  summarise(
+    Mean_Certainty = mean(abs(certainty), na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    Gap = Mean_Certainty - Accuracy,
+    .groups = "drop"
+  )
+
+# View table
+kable(apa_metacog_exploratory, digits = 3, caption = "Certainty-Accuracy Gap by APA Pillar and Psych Exposure")
+
+# Plot gap
+ggplot(apa_metacog_exploratory, aes(x = APA_Pillar, y = Gap, fill = Psych_Exposure)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Certainty-Accuracy Gap by APA Pillar and Psych Exposure",
+    subtitle = "Positive values indicate overconfidence; negative values indicate underconfidence",
+    x = "APA Pillar",
+    y = "Certainty - Accuracy (Gap)",
+    fill = "Psych Exposure Group"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+#  Gender × APA Pillar Interaction: Accuracy
+# Summarize by Gender
+gender_summary <- long_certainty %>%
+  filter(!is.na(Gender_simple), !is.na(APA_Pillar)) %>%
+  group_by(APA_Pillar, Gender_simple) %>%
+  summarise(
+    Mean_Certainty = mean(certainty, na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Plot
+ggplot(gender_summary, aes(x = APA_Pillar, y = Accuracy, color = Gender_simple, group = Gender_simple)) +
+  geom_line(size = 1.2) +
+  geom_point(size = 3) +
+  labs(
+    title = "Accuracy by APA Pillar and Gender",
+    x = "APA Pillar",
+    y = "Mean Accuracy",
+    color = "Gender"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+#  Race × APA Pillar Interaction: Accuracy
+# Summarize by Race
+race_summary <- long_certainty %>%
+  filter(!is.na(Race), !is.na(APA_Pillar)) %>%
+  group_by(APA_Pillar, Race) %>%
+  summarise(
+    Mean_Certainty = mean(certainty, na.rm = TRUE),
+    Accuracy = mean(accuracy, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Plot
+ggplot(race_summary, aes(x = APA_Pillar, y = Accuracy, color = Race, group = Race)) +
+  geom_line(size = 1.2) +
+  geom_point(size = 3) +
+  labs(
+    title = "Accuracy by APA Pillar and Race",
+    x = "APA Pillar",
+    y = "Mean Accuracy",
+    color = "Race"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+```

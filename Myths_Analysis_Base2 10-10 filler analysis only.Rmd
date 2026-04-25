@@ -1,0 +1,386 @@
+---
+title: "Base Copy-7-30 (FILLER ANALYSIS ONLY)"
+author: "Jennifer McGee"
+date: "2025-05-12"
+output:
+  html_document: default
+  pdf_document: default
+  word_document: 
+   keep_md: true
+---
+
+## Introduction
+
+This version of the analysis reverse-codes all verified **true myths** so that higher positive certainty scores uniformly reflect **greater endorsement of false beliefs**. This simplifies scoring and interpretation for our goal: understanding why people hold onto psychological misconceptions.
+
+## Load Packages and Data
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(emmeans)
+library(tidyr)
+library(Hmisc)
+library(purrr)
+library(broom)
+library(car)
+library(kableExtra)
+library(stringr)
+
+# Load data
+df <- readRDS("MarchCleaned.rds")
+df$id <- seq_len(nrow(df))  # Add participant ID
+```
+
+## Helper Functions
+```{r helpers, include=FALSE}
+# Group summary
+summarize_by_group <- function(data, group_var, outcome_var) {
+  data %>%
+    group_by({{ group_var }}) %>%
+    summarise(
+      Mean = mean({{ outcome_var }}, na.rm = TRUE),
+      SD = sd({{ outcome_var }}, na.rm = TRUE),
+      N = n(),
+      .groups = "drop"
+    )
+}
+
+# ANOVA
+run_anova <- function(data, outcome_var, group_var) {
+  outcome <- deparse(substitute(outcome_var))
+  group <- deparse(substitute(group_var))
+  aov(formula = as.formula(paste(outcome, "~", group)), data = data)
+}
+
+anova_posthoc <- function(dep_var) {
+  model <- aov(as.formula(paste(dep_var, "~ Course_Group")), data = df)
+  print(summary(model))
+  print(emmeans(model, pairwise ~ Course_Group))
+}
+
+
+# Linear model
+run_linear_model <- function(data, outcome) {
+  lm(
+    formula = as.formula(paste(outcome, "~ Psych_Exposure + Gender + Race + GPA + Age + Num.psych.courses")),
+    data = data
+  )
+}
+
+# Myth analysis
+analyze_myths <- function(myth_nums, true_myths) {
+  map_dfr(myth_nums, function(myth) {
+    col <- paste0("Myth ", myth, " certainty")
+    if (col %in% names(df)) {
+      responses <- df[[col]]
+      valid <- na.omit(responses)
+      idk_count <- sum(valid == 0)
+      idk_pct <- round(100 * idk_count / length(valid), 2)
+      filtered <- valid[valid != 0]
+      is_true <- myth %in% true_myths
+
+      endorsement_count <- sum(filtered > 0)
+      endorsement_rate <- if (length(filtered) > 0) {
+        round(100 * endorsement_count / length(filtered), 2)
+      } else NA
+
+      correct <- if (is_true) sum(filtered > 0) else sum(filtered < 0)
+      accuracy <- if (length(filtered) > 0) round(100 * correct / length(filtered), 2) else NA
+
+      mean_endorsement <- round(mean(filtered, na.rm = TRUE), 2)
+      avg_certainty <- round(mean(abs(filtered), na.rm = TRUE), 2)
+
+      tibble(
+        Myth = myth,
+        EndorsementRate = endorsement_rate,
+        Accuracy = accuracy,
+        Mean_Endorsement = mean_endorsement,
+        Avg_Certainty = avg_certainty,
+        IDK_Count = idk_count,
+        IDK_Percentage = idk_pct,
+        ItemKey = if_else(is_true, "True", "False")
+      )
+    }
+  })
+}
+
+
+
+# Boxplot helper
+plot_metric <- function(metric, y_label) {
+  ggplot(df, aes(x = Course_Group, y = .data[[metric]])) +
+    geom_boxplot(fill = "#91C4F2", alpha = 0.7) +
+    labs(
+      title = paste(y_label, "by Psychology Course Group"),
+      x = "Psychology Courses Taken",
+      y = y_label
+    ) +
+    theme_minimal()
+}
+
+# Demographic table
+demographic_table <- function(var) {
+  tab <- table(df[[var]], useNA = "ifany")
+  pct <- round(100 * prop.table(tab), 2)
+  data.frame(
+    Category = names(tab),
+    Count = as.integer(tab),
+    Percentage = pct,
+    stringsAsFactors = FALSE
+  )
+}
+# Helper function for ANOVA per myth
+run_myth_anova <- function(data) {
+  aov_model <- aov(MeanResponse ~ School.year * Is.Psych.Major, data = data)
+  tidy(aov_model) %>%
+    filter(term != "Residuals") %>%
+    select(term, statistic, p.value) %>%
+    pivot_wider(names_from = term, values_from = c(statistic, p.value))
+}
+```
+
+## Reverse-Code True Myths and Define Non-Filler Columns
+```{r reverse-code-setup}
+df_raw <- df  # Preserve raw certainty scores
+
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54, 55, 56, 57, 58, 60, 63, 66, 69, 71, 75, 78, 79, 80)
+
+df[paste0("Myth ", true_myths, " certainty")] <- 
+  df[paste0("Myth ", true_myths, " certainty")] * -1
+
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+
+filler_myths <- c(63, 65, 70, 73, 74, 75, 76, 77, 78, 79, 80)
+nonfiller_cols <- certainty_cols[!as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols)) %in% filler_myths]
+
+
+```
+## 1. Filler Myth Table
+
+```{r myth-analysis-fillers-corrected}
+# use original, un-reversed df (df_raw) and factual key (true_myths)
+filler_results <- purrr::map_dfr(filler_myths, function(myth) {
+  col <- paste0("Myth ", myth, " certainty")
+  responses <- df_raw[[col]]
+  valid     <- na.omit(responses)
+  idk_count <- sum(valid == 0)
+  idk_pct   <- round(100 * idk_count / length(valid), 2)
+  filtered  <- valid[valid != 0]
+
+  # endorsement rate on raw scale
+  endorsement_count <- sum(filtered > 0)
+  endorsement_rate  <- round(100 * endorsement_count / length(filtered), 2)
+
+  # correct by factual key
+  is_true <- myth %in% true_myths
+  correct  <- if (is_true) {
+    sum(filtered > 0)
+  } else {
+    sum(filtered < 0)
+  }
+  accuracy <- round(100 * correct / length(filtered), 2)
+
+  avg_certainty <- round(mean(filtered, na.rm = TRUE), 2)
+
+  tibble::tibble(
+    Myth            = myth,
+    EndorsementRate = endorsement_rate,
+    Accuracy        = accuracy,
+    Avg_Certainty   = avg_certainty,
+    IDK_Count       = idk_count,
+    IDK_Percentage  = idk_pct
+  )
+})
+
+# convert Myth to character so 'Overall' can be appended
+filler_results <- filler_results %>%
+  mutate(Myth = as.character(Myth))
+
+# compute and append overall summary row
+overall <- filler_results %>%
+  summarise(
+    Myth            = "Overall",
+    EndorsementRate = round(mean(EndorsementRate, na.rm = TRUE), 2),
+    Accuracy        = round(mean(Accuracy, na.rm = TRUE), 2),
+    Avg_Certainty   = round(mean(Avg_Certainty, na.rm = TRUE), 2),
+    IDK_Count       = sum(IDK_Count, na.rm = TRUE),
+    IDK_Percentage  = round(mean(IDK_Percentage, na.rm = TRUE), 2)
+  )
+
+filler_results <- bind_rows(filler_results, overall)
+
+knitr::kable(
+  filler_results,
+  caption = "Filler Myths: Accuracy, Certainty, and IDK Rates (with overall summary)"
+)
+```
+## Exclusions
+```{r exclusions from fillers}
+# Safety checks
+stopifnot(exists("df"), exists("df_raw"))
+stopifnot(exists("filler_myths"), exists("true_myths"))
+
+# Thresholds
+THRESH_MIN_ANSWERED <- 6      # at least 6 non-IDK responses
+THRESH_MIN_ACCURACY <- 0.75   # at least 75% correct
+THRESH_MIN_ABS_CERT <- NA     # count all non-IDK responses
+THRESH_MAX_IDK_PCT  <- 0.50   # more than half IDK flags
+
+# Helper
+get_raw_col <- function(d, myth_num) {
+  col <- paste0("Myth ", myth_num, " certainty")
+  if (!col %in% names(d)) return(NULL)
+  d[[col]]
+}
+
+# Build long data from RAW certainty (so correctness uses factual key)
+f_long <- purrr::map_dfr(filler_myths, function(m) {
+  vals <- get_raw_col(df_raw, m)
+  if (is.null(vals)) return(NULL)
+  tibble::tibble(
+    id        = df$id,
+    Myth      = m,
+    certainty = vals
+  )
+}) %>%
+  dplyr::filter(!is.na(certainty)) %>%
+  dplyr::mutate(
+    is_true   = Myth %in% true_myths,
+    idk       = certainty == 0,
+    meets_mag = if (is.na(THRESH_MIN_ABS_CERT)) certainty != 0 else abs(certainty) >= THRESH_MIN_ABS_CERT,
+    endorsed_true  = certainty > 0 & meets_mag,  # "true/yes" on raw scale
+    endorsed_false = certainty < 0 & meets_mag,  # "false/no"  on raw scale
+    correct = dplyr::case_when(
+      is_true  & endorsed_true  ~ TRUE,
+      !is_true & endorsed_false ~ TRUE,
+      TRUE ~ FALSE
+    ),
+    counted = meets_mag & !idk
+  )
+
+# All participant ids, so no one drops out
+all_ids <- tibble::tibble(id = df$id)
+
+# Per-participant summary (compute both "present" and "counted")
+f_summ <- f_long %>%
+  dplyr::group_by(id) %>%
+  dplyr::summarise(
+    n_fillers_present   = dplyr::n(),                 # total non-NA filler responses (IDK included)
+    n_answered_counted  = sum(counted),               # non-IDK (and meeting magnitude) responses
+    n_idk               = sum(idk),                   # number of IDK
+    idk_rate            = n_idk / n_fillers_present,  # % IDK among present
+    n_correct           = sum(correct & counted),
+    acc_rate            = dplyr::if_else(n_answered_counted > 0, n_correct / n_answered_counted, NA_real_),
+    .groups = "drop"
+  ) %>%
+  dplyr::right_join(all_ids, by = "id") %>%
+  # participants with zero filler rows become NA in these vars; set sensible defaults
+  dplyr::mutate(
+    n_fillers_present   = dplyr::coalesce(n_fillers_present, 0L),
+    n_answered_counted  = dplyr::coalesce(n_answered_counted, 0L),
+    n_idk               = dplyr::coalesce(n_idk, 0L),
+    idk_rate            = dplyr::if_else(n_fillers_present > 0, idk_rate, NA_real_),  # no filler data -> NA
+    n_correct           = dplyr::coalesce(n_correct, 0L),
+    acc_rate            = dplyr::if_else(n_answered_counted > 0, acc_rate, NA_real_) # no answers -> NA
+  ) %>%
+  dplyr::mutate(
+    has_any_filler = n_fillers_present > 0
+  )
+
+# Apply flags ONLY to screenable participants (has_any_filler == TRUE)
+f_flags <- f_summ %>%
+  dplyr::mutate(
+    flag_min_answered = has_any_filler & (n_answered_counted < THRESH_MIN_ANSWERED),
+    flag_min_accuracy = has_any_filler & (!is.na(acc_rate) & acc_rate < THRESH_MIN_ACCURACY),
+    flag_idk_rate     = has_any_filler & (!is.na(idk_rate) & idk_rate > THRESH_MAX_IDK_PCT),
+    any_flag          = flag_min_answered | flag_min_accuracy | flag_idk_rate,
+    flag_no_filler    = !has_any_filler   # tracked but NOT counted as a failure
+  )
+
+# Overview (report both all participants and screenable subset)
+overview_all <- f_flags %>%
+  dplyr::summarise(
+    Participants_all            = dplyr::n(),
+    With_any_filler             = sum(has_any_filler),
+    With_no_filler              = sum(flag_no_filler),
+    Mean_fillers_answered_all   = mean(n_answered_counted, na.rm = TRUE),
+    Median_fillers_answered_all = stats::median(n_answered_counted, na.rm = TRUE),
+    Mean_acc_rate_all           = mean(acc_rate, na.rm = TRUE),
+    Median_acc_rate_all         = stats::median(acc_rate, na.rm = TRUE),
+    Mean_idk_rate_all           = mean(idk_rate, na.rm = TRUE),
+    Median_idk_rate_all         = stats::median(idk_rate, na.rm = TRUE)
+  )
+
+overview_screenable <- f_flags %>%
+  dplyr::filter(has_any_filler) %>%
+  dplyr::summarise(
+    Participants_screenable      = dplyr::n(),
+    Mean_fillers_answered        = mean(n_answered_counted, na.rm = TRUE),
+    Median_fillers_answered      = stats::median(n_answered_counted, na.rm = TRUE),
+    Mean_acc_rate                = mean(acc_rate, na.rm = TRUE),
+    Median_acc_rate              = stats::median(acc_rate, na.rm = TRUE),
+    Mean_idk_rate                = mean(idk_rate, na.rm = TRUE),
+    Median_idk_rate              = stats::median(idk_rate, na.rm = TRUE)
+  )
+
+kable(overview_all, caption = "Filler performance overview — all participants (includes those with no filler data)") %>%
+  kable_styling(full_width = FALSE)
+
+kable(overview_screenable, caption = "Filler performance overview — screenable participants (≥1 filler present)") %>%
+  kable_styling(full_width = FALSE)
+
+# Counts of participants failing each criterion — among screenable only
+flag_summary <- f_flags %>%
+  dplyr::filter(has_any_filler) %>%
+  dplyr::summarise(
+    Total_Participants = dplyr::n(),
+    Fail_MinAnswered   = sum(flag_min_answered, na.rm = TRUE),
+    Fail_MinAccuracy   = sum(flag_min_accuracy, na.rm = TRUE),
+    Fail_IDKRate       = sum(flag_idk_rate, na.rm = TRUE),
+    Any_Failed         = sum(any_flag, na.rm = TRUE)
+  )
+
+kable(flag_summary, caption = "Counts of participants failing each filler criterion (screenable only)") %>%
+  kable_styling(full_width = FALSE)
+
+# Listing flagged participants (screenable only; NOT excluded)
+flagged <- f_flags %>%
+  dplyr::filter(has_any_filler & any_flag) %>%
+  dplyr::arrange(acc_rate)
+
+kable(flagged,
+      caption = "Participants failing filler-based quality thresholds (screenable only; not excluded)") %>%
+  kable_styling(full_width = TRUE)
+
+# (Optional) list those with no filler data, for transparency
+no_filler <- f_flags %>%
+  dplyr::filter(flag_no_filler) %>%
+  dplyr::select(id, n_fillers_present, n_answered_counted, n_idk, acc_rate, idk_rate)
+
+kable(no_filler, caption = "Participants with no filler data (not screened; retained)") %>%
+  kable_styling(full_width = TRUE)
+
+```
+## checking completeness 
+```{r completeness}
+# Count how many myth items each participant answered
+total_myths <- length(certainty_cols)
+df$myth_items_answered <- rowSums(!is.na(df[, certainty_cols]))
+df$prop_answered <- df$myth_items_answered / total_myths
+
+# Summarize completeness
+summary_stats <- df %>%
+  summarise(
+    Total_Participants = n(),
+    Mean_Answered = mean(prop_answered, na.rm = TRUE),
+    Median_Answered = median(prop_answered, na.rm = TRUE),
+    Below80 = sum(prop_answered < 0.8, na.rm = TRUE),
+    Below70 = sum(prop_answered < 0.7, na.rm = TRUE)
+  )
+
+knitr::kable(summary_stats,
+             caption = "Overall completion of myth certainty items")
+```

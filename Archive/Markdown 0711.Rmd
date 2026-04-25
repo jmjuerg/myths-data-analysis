@@ -1,0 +1,177 @@
+---
+---
+title: "Clean and reordered Myths"
+author: "Jennifer McGee"
+date: "2025-05-12"
+output: html_document
+---
+
+## Introduction
+
+This version reverse-codes all verified **true myths** so that higher positive certainty scores uniformly reflect **greater endorsement of false beliefs**. This simplifies scoring and interpretation for our goal: understanding why people hold onto psychological misconceptions.
+
+## Load Packages and Data
+```{r setup, include=FALSE}
+set.seed(123)
+knitr::opts_chunk$set(echo = FALSE)
+
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(emmeans)
+library(tidyr)
+library(Hmisc)
+library(purrr)
+
+# Load data
+df <- readRDS("MarchCleaned.rds")
+df$id <- seq_len(nrow(df))
+```
+
+## Helper Functions
+```{r helpers, include=FALSE}
+# Group summary
+summarize_by_group <- function(data, group_var, outcome_var) {
+  data %>%
+    group_by({{ group_var }}) %>%
+    summarise(Mean = mean({{ outcome_var }}, na.rm = TRUE), SD = sd({{ outcome_var }}, na.rm = TRUE), N = n(), .groups = "drop")
+}
+
+# Summary statistics
+get_summary_stats <- function(var) {
+  values <- df[[var]]
+  data.frame(Variable = var, Mean = round(mean(values, na.rm = TRUE), 2), SD = round(sd(values, na.rm = TRUE), 2), Min = round(min(values, na.rm = TRUE), 2), Max = round(max(values, na.rm = TRUE), 2), Missing = sum(is.na(values)), stringsAsFactors = FALSE)
+}
+
+# ANOVA helper
+anova_posthoc <- function(dep_var) {
+  model <- aov(as.formula(paste(dep_var, "~ Course_Group")), data = df)
+  print(summary(model))
+  print(emmeans(model, pairwise ~ Course_Group))
+}
+
+# Myth analysis
+analyze_myths <- function(myth_nums, true_myths) {
+  map_dfr(myth_nums, function(myth) {
+    col <- paste0("Myth ", myth, " certainty")
+    if (col %in% names(df)) {
+      responses <- df[[col]]
+      valid <- na.omit(responses)
+      idk_count <- sum(valid == 0)
+      idk_pct <- round(100 * idk_count / length(valid), 2)
+      filtered <- valid[valid != 0]
+      is_true <- myth %in% true_myths
+      correct <- if (is_true) sum(filtered > 0) else sum(filtered < 0)
+      accuracy <- if (length(filtered) > 0) round(100 * correct / length(filtered), 2) else NA
+      avg_certainty <- round(mean(filtered, na.rm = TRUE), 2)
+      endorsement <- sum(filtered > 0)
+      rate <- if (length(filtered) > 0) round(100 * endorsement / length(filtered), 2) else NA
+      tibble(Myth = myth, EndorsementRate = rate, Accuracy = accuracy, Avg_Certainty = avg_certainty, IDK_Count = idk_count, IDK_Percentage = idk_pct)
+    }
+  })
+}
+
+# Boxplot helper
+plot_metric <- function(metric, y_label) {
+  ggplot(df, aes(x = Course_Group, y = .data[[metric]])) +
+    geom_boxplot(fill = "#91C4F2", alpha = 0.7) +
+    labs(title = paste(y_label, "by Psychology Course Group"), x = "Psychology Courses Taken", y = y_label) +
+    theme_minimal()
+}
+
+# Demographic table
+demographic_table <- function(var) {
+  tab <- table(df[[var]], useNA = "ifany")
+  pct <- round(100 * prop.table(tab), 2)
+  data.frame(Category = names(tab), Count = as.integer(tab), Percentage = pct, stringsAsFactors = FALSE)
+}
+```
+
+## Reverse-Code True Myths and Define Columns
+```{r reverse-code}
+true_myths <- c(18, 21, 23, 24, 26, 32, 36, 38, 39, 45, 47, 49, 54, 55, 56, 57, 58, 60)
+df[paste0("Myth ", true_myths, " certainty")] <- df[paste0("Myth ", true_myths, " certainty")] * -1
+certainty_cols <- grep("^Myth \\d+ certainty$", names(df), value = TRUE)
+filler_myths <- c(63, 65, 70, 73:80)
+nonfiller_cols <- certainty_cols[!as.numeric(gsub("Myth (\\d+) certainty", "\\1", certainty_cols)) %in% filler_myths]
+```
+
+## Define Psychology Exposure Groups
+```{r exposure-groups}
+df <- df %>%
+  mutate(Psych_Exposure = case_when(
+    Major == "Psychology" & Num.psych.courses >= 3 ~ "Psych Major",
+    Major == "Neuroscience" & Num.psych.courses >= 3 ~ "Neuro Major",
+    Num.psych.courses >= 3 ~ "High Exposure",
+    Num.psych.courses >= 1 ~ "Some Exposure",
+    TRUE ~ "No Exposure"
+  ),
+  Course_Group = cut(Num.psych.courses, breaks = c(-1, 0, 2, 5, Inf), labels = c("0", "1–2", "3–5", "6+"), right = TRUE))
+
+knitr::kable(df %>% count(Psych_Exposure) %>% mutate(Percent = round(100 * n / sum(n), 2)), caption = "Table 1. Psychology Exposure Groups: Counts and Percentages")
+```
+
+## Participant-Level Summaries
+```{r participant-level-summary}
+df <- df %>%
+  rowwise() %>%
+  mutate(mean_endorsement = mean(c_across(all_of(nonfiller_cols))[c_across(all_of(nonfiller_cols)) != 0], na.rm = TRUE),
+         Accuracy = mean(c_across(all_of(nonfiller_cols))[c_across(all_of(nonfiller_cols)) != 0] < 0, na.rm = TRUE),
+         Avg_Certainty = mean(c_across(all_of(nonfiller_cols))[c_across(all_of(nonfiller_cols)) != 0], na.rm = TRUE),
+         IDK_Percentage = sum(c_across(all_of(nonfiller_cols)) == 0, na.rm = TRUE) / sum(!is.na(c_across(all_of(nonfiller_cols)))) * 100) %>%
+  ungroup()
+```
+
+## Demographics and Summary Statistics
+```{r demographics}
+knitr::kable(demographic_table("Gender"), caption = "Table 2. Gender Distribution")
+knitr::kable(demographic_table("Race"), caption = "Table 3. Race Distribution")
+knitr::kable(demographic_table("Hispanic"), caption = "Table 4. Hispanic Identity Distribution")
+knitr::kable(demographic_table("School.year"), caption = "Table 5. School Year Distribution")
+
+summary_table <- bind_rows(get_summary_stats("Num.psych.courses"), get_summary_stats("GPA"), get_summary_stats("Age"))
+knitr::kable(summary_table, caption = "Table 6. Summary Statistics for Key Variables")
+```
+
+## Filler and Non-Filler Myth Analysis
+```{r myth-analysis}
+knitr::kable(analyze_myths(filler_myths, true_myths), caption = "Table 7. Filler Myths: Accuracy, Certainty, and IDK Rates")
+knitr::kable(analyze_myths(setdiff(1:80, filler_myths), true_myths), caption = "Table 8. Non-Filler Myths: Accuracy, Certainty, and IDK Rates")
+```
+
+## Top 10 Myths
+```{r top-myths}
+myth_results <- analyze_myths(setdiff(1:80, filler_myths), true_myths)
+
+top10_endorsed <- myth_results %>% arrange(desc(EndorsementRate)) %>% slice(1:10)
+top10_rejected <- myth_results %>% arrange(EndorsementRate) %>% slice(1:10)
+top10_confident <- myth_results %>% arrange(desc(Avg_Certainty)) %>% slice(1:10)
+top10_idk_high <- myth_results %>% arrange(desc(IDK_Percentage)) %>% slice(1:10)
+top10_idk_low <- myth_results %>% arrange(IDK_Percentage) %>% slice(1:10)
+
+knitr::kable(top10_endorsed, caption = "Table 9. Top 10 Most Endorsed Myths")
+knitr::kable(top10_rejected, caption = "Table 10. Top 10 Least Endorsed Myths")
+knitr::kable(top10_confident, caption = "Table 11. Top 10 Most Confidently Endorsed Myths")
+knitr::kable(top10_idk_high, caption = "Table 12. Top 10 Myths with Highest IDK Percentage")
+knitr::kable(top10_idk_low, caption = "Table 13. Top 10 Myths with Lowest IDK Percentage")
+```
+
+## Graphs: Distributions and Group Comparisons
+```{r graphs}
+# Histogram of Endorsement Scores
+ggplot(df, aes(x = mean_endorsement)) +
+  geom_histogram(binwidth = 0.25, fill = "steelblue", color = "white") +
+  labs(title = "Distribution of Endorsement Scores", x = "Average Endorsement (Excl. Fillers, IDK)", y = "Number of Participants") +
+  theme_minimal()
+
+# Boxplots by Course Group
+plot_metric("mean_endorsement", "Mean Endorsement")
+plot_metric("Avg_Certainty", "Average Certainty")
+plot_metric("Accuracy", "Accuracy (Proportion Correct)")
+plot_metric("IDK_Percentage", "IDK Percentage")
+```
+
+## Session Info
+```{r session-info}
+sessionInfo()
+```
