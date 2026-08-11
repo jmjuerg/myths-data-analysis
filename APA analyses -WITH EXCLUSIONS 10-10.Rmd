@@ -1410,3 +1410,74 @@ ggplot(race_summary, aes(x = APA_Pillar, y = Accuracy, color = Race, group = Rac
   theme(axis.text.x = element_text(angle = 30, hjust = 1))
 
 ```
+#new july 2026
+```{r new july 2026}
+library(dplyr)
+library(emmeans)
+library(effectsize)
+
+# --- Step 1: check what gender variable(s) actually exist in your current data ---
+# Run this first and look at the output before continuing:
+str(df$Gender)          # or clean_data_apa$Gender, endorsement_data$Gender, etc.
+table(df$Gender, useNA = "always")
+
+# If a Gender_simple column already exists, check it too:
+if ("Gender_simple" %in% names(df)) table(df$Gender_simple, useNA = "always")
+
+# --- Step 2: if Gender_simple does NOT exist yet, recreate it ---
+# Based on what I found, "Other" appears to collapse Non-binary + Other + Prefer-not-to-say.
+# Adjust the exact category names below to match however your Gender column is labeled.
+df <- df %>%
+  mutate(Gender_simple = case_when(
+    Gender %in% c("Male") ~ "Male",
+    Gender %in% c("Female") ~ "Female",
+    TRUE ~ "Other"   # catches Non-binary, Other, Prefer not to say, NA-labeled, etc.
+  ))
+
+table(df$Gender_simple, useNA = "always")   # sanity check group sizes before running the model
+
+# --- Step 3: run the ANOVA ---
+model <- aov(mean_endorsement ~ Gender_simple, data = df)
+summary(model)
+
+# --- Step 4: effect size (eta squared) ---
+effectsize::eta_squared(model)
+
+# --- Step 5: post-hoc pairwise comparisons (Tukey-corrected) ---
+emmeans::emmeans(model, pairwise ~ Gender_simple)
+
+# --- Step 6: pairwise effect sizes (Cohen's d) with CIs ---
+emmeans::eff_size(emmeans::emmeans(model, ~ Gender_simple), sigma = sigma(model), edf = df.residual(model))
+
+# --- Step 7: descriptive stats per group, for the manuscript text ---
+df %>%
+  group_by(Gender_simple) %>%
+  summarise(n = n(), M = mean(mean_endorsement, na.rm = TRUE), SD = sd(mean_endorsement, na.rm = TRUE))
+
+#year in school
+library(dplyr)
+library(emmeans)
+library(effectsize)
+
+# --- Step 1: sanity check the variable first ---
+str(df$School.year)
+table(df$School.year, useNA = "always")
+
+# --- Step 2: run the ANOVA ---
+model <- aov(mean_endorsement ~ School.year, data = df)
+summary(model)
+
+# --- Step 3: effect size ---
+effectsize::eta_squared(model)
+
+# --- Step 4: post-hoc pairwise comparisons (Tukey-corrected) ---
+emmeans::emmeans(model, pairwise ~ School.year)
+
+# --- Step 5: pairwise effect sizes ---
+emmeans::eff_size(emmeans::emmeans(model, ~ School.year), sigma = sigma(model), edf = df.residual(model))
+
+# --- Step 6: descriptives per year, for the manuscript text ---
+df %>%
+  group_by(School.year) %>%
+  summarise(n = n(), M = mean(mean_endorsement, na.rm = TRUE), SD = sd(mean_endorsement, na.rm = TRUE))
+```
